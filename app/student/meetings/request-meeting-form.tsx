@@ -36,10 +36,10 @@ export function RequestMeetingForm() {
         disabled={status === "loading"}
       />
       {status === "error" && (
-        <p className="text-xs text-red-600 dark:text-red-400">{errorMsg}</p>
+        <p className="text-xs text-rose-400">{errorMsg}</p>
       )}
       {status === "success" && (
-        <p className="text-xs text-emerald-700 dark:text-emerald-400">
+        <p className="text-xs text-emerald-400">
           ✓ Your mentor has been notified. They will get back to you soon!
         </p>
       )}

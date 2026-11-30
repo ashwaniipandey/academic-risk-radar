@@ -151,19 +151,19 @@ async function StudentHomeContent() {
                     return (
                       <TableRow
                         key={r.subjectId}
-                        className={weak ? "bg-amber-50/40 dark:bg-amber-950/20" : ""}
+                        className={weak ? "bg-amber-400/[0.06]" : ""}
                       >
                         <TableCell className="font-medium">
                           <span className="block text-sm">{r.subjectName}</span>
                           <span className="text-xs text-muted-foreground">{r.subjectCode}</span>
                         </TableCell>
                         <TableCell className="text-right text-sm">
-                          <span className={r.attendancePct < 75 ? "text-amber-700 dark:text-amber-400 font-semibold" : ""}>
+                          <span className={r.attendancePct < 75 ? "text-amber-300 font-semibold" : ""}>
                             {r.attendancePct.toFixed(1)}%
                           </span>
                         </TableCell>
                         <TableCell className="text-right text-sm">
-                          <span className={r.internalMarks < 40 ? "text-amber-700 dark:text-amber-400 font-semibold" : ""}>
+                          <span className={r.internalMarks < 40 ? "text-amber-300 font-semibold" : ""}>
                             {r.internalMarks.toFixed(1)}
                           </span>
                         </TableCell>
@@ -172,7 +172,7 @@ async function StudentHomeContent() {
                         </TableCell>
                         <TableCell>
                           {weak && (
-                            <Badge variant="outline" className="text-[10px] border-amber-400 text-amber-700 dark:text-amber-400">
+                            <Badge variant="outline" className="text-[10px] border-amber-400/35 bg-amber-400/15 text-amber-300">
                               Needs attention
                             </Badge>
                           )}

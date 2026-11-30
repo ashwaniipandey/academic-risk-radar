@@ -53,7 +53,7 @@ export function RecalculateButton() {
           role="status"
           className={`text-xs ${
             message.ok
-              ? "text-emerald-700 dark:text-emerald-300"
+              ? "text-emerald-300"
               : "text-destructive"
           }`}
         >

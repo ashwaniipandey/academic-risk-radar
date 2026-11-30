@@ -391,7 +391,7 @@ function InterventionCard({ iv }: { iv: InterventionTimelineItem }) {
       {escalating && (
         <form
           onSubmit={handleEscalate}
-          className="rounded-md border border-red-200 bg-red-50/50 dark:border-red-900 dark:bg-red-950/30 p-3 space-y-2"
+          className="rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 space-y-2"
         >
           <div className="flex flex-wrap gap-2">
             <select

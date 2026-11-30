@@ -13,6 +13,13 @@ import {
 } from "recharts";
 import type { HorizonDays, HorizonResult } from "@/lib/impact/analysis";
 
+const TOOLTIP_STYLE = {
+  backgroundColor: "#14141B",
+  border: "1px solid rgba(255,255,255,0.14)",
+  borderRadius: "14px",
+  color: "#F8F8FA",
+};
+
 export function ImpactComparisonChart({
   horizons,
 }: {
@@ -39,14 +46,14 @@ export function ImpactComparisonChart({
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-          <XAxis dataKey="horizon" tick={{ fontSize: 12 }} />
-          <YAxis tick={{ fontSize: 12 }} />
-          <ReferenceLine y={0} stroke="currentColor" strokeOpacity={0.35} />
-          <Tooltip />
-          <Legend />
-          <Bar dataKey="Intervention" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-          <Bar dataKey="Comparison" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+          <XAxis dataKey="horizon" tick={{ fontSize: 12, fill: "#A1A1B5" }} stroke="rgba(255,255,255,0.12)" />
+          <YAxis tick={{ fontSize: 12, fill: "#A1A1B5" }} stroke="rgba(255,255,255,0.12)" />
+          <ReferenceLine y={0} stroke="rgba(255,255,255,0.28)" />
+          <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+          <Legend wrapperStyle={{ color: "#A1A1B5", fontSize: "12px" }} />
+          <Bar dataKey="Intervention" fill="#ECF59B" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="Comparison" fill="#C8B6FF" radius={[6, 6, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

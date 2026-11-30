@@ -121,7 +121,7 @@ async function AdminContent() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs space-y-1">
-                <p className="text-red-700 dark:text-red-400 font-medium">
+                <p className="text-rose-400 font-medium">
                   High: {riskCounts.HIGH}
                 </p>
                 <p className="text-muted-foreground">

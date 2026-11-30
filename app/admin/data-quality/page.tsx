@@ -178,8 +178,8 @@ async function DataQualityContent() {
                           variant="outline"
                           className={
                             r.completenessPct >= 85
-                              ? "border-emerald-300 text-emerald-700 dark:text-emerald-400"
-                              : "border-amber-300 text-amber-700 dark:text-amber-400"
+                              ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+                              : "border-amber-400/30 bg-amber-400/15 text-amber-300"
                           }
                         >
                           {r.completenessPct}%

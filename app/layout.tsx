@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
-import { Inter, Geist_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
+
+const plusJakarta = Plus_Jakarta_Sans({
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-display",
+  subsets: ["latin"],
+});
 
 const inter = Inter({
   variable: "--font-sans",
@@ -9,7 +14,7 @@ const inter = Inter({
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+  variable: "--font-mono",
   subsets: ["latin"],
 });
 
@@ -26,19 +31,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      suppressHydrationWarning
-      className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${plusJakarta.variable} ${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full font-sans">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          storageKey="arr-theme"
-          disableTransitionOnChange
-        >
-          {children}
-        </ThemeProvider>
+      <body className="min-h-full bg-[#000000] text-white font-sans antialiased selection:bg-[#ECF59B] selection:text-black">
+        {children}
       </body>
     </html>
   );

@@ -36,8 +36,8 @@ function DeltaIndicator({
   const Icon = isUp ? ArrowUp : ArrowDown;
   const good = inverseGood ? !isUp : isUp;
   const color = good
-    ? "text-emerald-700 dark:text-emerald-400"
-    : "text-red-700 dark:text-red-400";
+    ? "text-emerald-400"
+    : "text-rose-400";
 
   return (
     <span className={`inline-flex items-center gap-1 text-xs font-medium ${color}`}>
@@ -63,7 +63,7 @@ async function HodOverviewContent() {
           title="HOD Portal"
         >
           <Card>
-            <CardContent className="py-8 text-sm text-red-600 dark:text-red-400">
+            <CardContent className="py-8 text-sm text-rose-400">
               {err.message}
             </CardContent>
           </Card>
@@ -98,7 +98,7 @@ async function HodOverviewContent() {
           <Card className="card-raised">
             <CardHeader className="pb-2">
               <CardDescription>High Risk</CardDescription>
-              <CardTitle className="text-2xl text-red-700 dark:text-red-400">
+              <CardTitle className="text-2xl text-rose-400">
                 {current.high}
               </CardTitle>
             </CardHeader>
@@ -110,7 +110,7 @@ async function HodOverviewContent() {
           <Card className="card-raised">
             <CardHeader className="pb-2">
               <CardDescription>Medium Risk</CardDescription>
-              <CardTitle className="text-2xl text-amber-700 dark:text-amber-400">
+              <CardTitle className="text-2xl text-amber-300">
                 {current.medium}
               </CardTitle>
             </CardHeader>
@@ -122,7 +122,7 @@ async function HodOverviewContent() {
           <Card className="card-raised">
             <CardHeader className="pb-2">
               <CardDescription>Low Risk</CardDescription>
-              <CardTitle className="text-2xl text-emerald-700 dark:text-emerald-400">
+              <CardTitle className="text-2xl text-emerald-400">
                 {current.low}
               </CardTitle>
             </CardHeader>

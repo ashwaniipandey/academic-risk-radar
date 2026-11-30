@@ -1,9 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-
-vi.mock("next-themes", () => ({
-  useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }),
-}));
 
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { LandingContent } from "@/components/landing/landing-content";
@@ -27,6 +23,10 @@ describe("Landing page", () => {
     expect(html).toContain("Login to Portal");
     expect(html).toContain("Illustration");
     expect(html).toContain("Demo environment: data is imported by administrators.");
+    expect(html).toContain("01");
+    expect(html).toContain("02");
+    expect(html).toContain("03");
+    expect(html).toContain("04");
   });
 
   it("renders dashboard link when user is logged in", () => {

@@ -152,7 +152,7 @@ export function HeatmapGrid({
                   {selectedCell.belowStudents.map((st) => (
                     <TableRow key={st.id}>
                       <TableCell className="font-medium">{st.name}</TableCell>
-                      <TableCell className="text-right text-red-700 dark:text-red-400 font-semibold">
+                      <TableCell className="text-right text-rose-400 font-semibold">
                         {st.attendancePct.toFixed(1)}%
                       </TableCell>
                       <TableCell className="text-right">

@@ -15,6 +15,13 @@ export interface StudentRiskPoint {
   score: number;
 }
 
+const TOOLTIP_STYLE = {
+  backgroundColor: "#14141B",
+  border: "1px solid rgba(255,255,255,0.14)",
+  borderRadius: "14px",
+  color: "#F8F8FA",
+};
+
 export function StudentRiskChart({ data }: { data: StudentRiskPoint[] }) {
   if (data.length === 0) {
     return (
@@ -28,10 +35,11 @@ export function StudentRiskChart({ data }: { data: StudentRiskPoint[] }) {
     <div className="h-56 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-          <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-          <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+          <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#A1A1B5" }} stroke="rgba(255,255,255,0.12)" />
+          <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#A1A1B5" }} stroke="rgba(255,255,255,0.12)" />
           <Tooltip
+            contentStyle={TOOLTIP_STYLE}
             formatter={(v) => [
               typeof v === "number" ? v.toFixed(1) : String(v ?? ""),
               "Risk Score",
@@ -40,9 +48,9 @@ export function StudentRiskChart({ data }: { data: StudentRiskPoint[] }) {
           <Line
             type="monotone"
             dataKey="score"
-            stroke="var(--primary)"
-            strokeWidth={2}
-            dot={{ r: 3 }}
+            stroke="#ECF59B"
+            strokeWidth={2.5}
+            dot={{ r: 3.5, fill: "#ECF59B", stroke: "#09090B", strokeWidth: 1.5 }}
           />
         </LineChart>
       </ResponsiveContainer>

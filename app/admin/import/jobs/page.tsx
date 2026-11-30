@@ -84,8 +84,8 @@ async function JobsListContent() {
                           variant="outline"
                           className={
                             job.status === "COMPLETED"
-                              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                              : "border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"
+                              ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+                              : "border-rose-400/30 bg-rose-500/15 text-rose-300"
                           }
                         >
                           {job.status}

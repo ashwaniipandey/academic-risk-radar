@@ -36,7 +36,7 @@ async function ReportsContent() {
           title="Department Reports"
         >
           <Card>
-            <CardContent className="py-8 text-sm text-red-600 dark:text-red-400">
+            <CardContent className="py-8 text-sm text-rose-400">
               {err.message}
             </CardContent>
           </Card>
@@ -80,7 +80,7 @@ async function ReportsContent() {
             </div>
             <div className="rounded border border-border p-3">
               <p className="text-xs text-muted-foreground">High Risk</p>
-              <p className="text-xl font-semibold text-red-700 dark:text-red-400">
+              <p className="text-xl font-semibold text-rose-400">
                 {report.riskCounts.high}
               </p>
               <p className="text-xs text-muted-foreground">

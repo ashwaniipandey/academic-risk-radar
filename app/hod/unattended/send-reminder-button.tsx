@@ -42,7 +42,7 @@ export function SendReminderButton({
           : "Send reminder to mentor"}
       </Button>
       {status === "error" && (
-        <span className="text-[11px] text-red-600 dark:text-red-400">
+        <span className="text-[11px] text-rose-400">
           {error}
         </span>
       )}

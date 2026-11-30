@@ -36,7 +36,7 @@ async function MentorsContent() {
           title="Mentor Workload"
         >
           <Card>
-            <CardContent className="py-8 text-sm text-red-600 dark:text-red-400">
+            <CardContent className="py-8 text-sm text-rose-400">
               {err.message}
             </CardContent>
           </Card>
@@ -102,7 +102,7 @@ async function MentorsContent() {
                       {m.unattended14DaysCount > 0 ? (
                         <Badge
                           variant="outline"
-                          className="border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"
+                          className="border-rose-400/30 bg-rose-500/15 text-rose-300"
                         >
                           {m.unattended14DaysCount}
                         </Badge>

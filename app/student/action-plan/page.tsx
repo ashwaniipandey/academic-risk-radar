@@ -14,9 +14,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 const STATUS_BADGE: Record<string, string> = {
-  OPEN: "border-blue-300 text-blue-700 dark:text-blue-400",
-  IN_PROGRESS: "border-amber-300 text-amber-700 dark:text-amber-400",
-  RESOLVED: "border-emerald-300 text-emerald-700 dark:text-emerald-400",
+  OPEN: "border-sky-400/30 bg-sky-500/15 text-sky-300",
+  IN_PROGRESS: "border-amber-400/30 bg-amber-400/15 text-amber-300",
+  RESOLVED: "border-emerald-400/30 bg-emerald-500/15 text-emerald-300",
 };
 
 async function ActionPlanContent() {
@@ -39,7 +39,7 @@ async function ActionPlanContent() {
         {interventions.length === 0 || totalOpen === 0 ? (
           <Card>
             <CardContent className="py-12 text-center">
-              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+              <p className="text-sm font-medium text-emerald-400">
                 🎉 Great job! No pending action items right now.
               </p>
               <p className="text-xs text-muted-foreground mt-1">

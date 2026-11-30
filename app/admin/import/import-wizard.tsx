@@ -202,7 +202,7 @@ export function ImportWizard({
         {error && (
           <div
             role="alert"
-            className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"
+            className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-sm text-rose-300"
           >
             {error}
           </div>
@@ -425,10 +425,10 @@ export function ImportWizard({
                           variant="outline"
                           className={
                             r.status === "NEW"
-                              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                              ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
                               : r.status === "UPDATE"
-                                ? "border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
-                                : "border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"
+                                ? "border-[#C8B6FF]/35 bg-[#C8B6FF]/15 text-[#C8B6FF]"
+                                : "border-rose-400/30 bg-rose-500/15 text-rose-300"
                           }
                         >
                           {r.status}
@@ -449,7 +449,7 @@ export function ImportWizard({
             </div>
 
             {preview.errors.length > 0 && (
-              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200 space-y-1 max-h-40 overflow-y-auto">
+              <div className="rounded-xl border border-amber-400/30 bg-amber-400/15 p-3 text-xs text-amber-300 space-y-1 max-h-40 overflow-y-auto">
                 <p className="font-semibold">
                   Validation errors ({preview.errors.length} row(s) will be skipped):
                 </p>
@@ -482,7 +482,7 @@ export function ImportWizard({
 
         {step === 5 && result && (
           <div className="space-y-4">
-            <div className="rounded-md border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 space-y-1">
+            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 p-4 text-sm text-emerald-300 space-y-1">
               <p className="font-semibold">Import completed.</p>
               <p>
                 Imported / updated: <strong>{result.importedCount}</strong> · Skipped errors:{" "}
@@ -518,11 +518,11 @@ function StatBox({
 }) {
   const color =
     tone === "green"
-      ? "text-emerald-700 dark:text-emerald-300"
+      ? "text-emerald-300"
       : tone === "indigo"
-        ? "text-indigo-700 dark:text-indigo-300"
+        ? "text-[#C8B6FF]"
         : tone === "red"
-          ? "text-red-700 dark:text-red-300"
+          ? "text-rose-300"
           : "text-foreground";
   return (
     <div className="rounded-md border border-border p-3">

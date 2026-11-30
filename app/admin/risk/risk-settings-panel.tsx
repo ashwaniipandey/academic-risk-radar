@@ -181,8 +181,8 @@ export function RiskSettingsPanel({
                 <span
                   className={`text-xs font-medium ${
                     weightsSum === 100
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-red-600 dark:text-red-400"
+                      ? "text-emerald-400"
+                      : "text-rose-400"
                   }`}
                 >
                   Sum: {weightsSum}% {weightsSum === 100 ? "✓" : "(must equal 100%)"}
@@ -284,14 +284,14 @@ export function RiskSettingsPanel({
             </div>
 
             {error && (
-              <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+              <p role="alert" className="text-xs text-rose-400">
                 {error}
               </p>
             )}
 
             {savedVersion !== null && (
-              <div className="rounded-md border border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40 p-3 flex items-center justify-between gap-3 flex-wrap text-xs">
-                <span className="text-emerald-800 dark:text-emerald-300 font-medium">
+              <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 p-3 flex items-center justify-between gap-3 flex-wrap text-xs">
+                <span className="text-emerald-300 font-medium">
                   Saved settings as v{savedVersion}.
                 </span>
                 <Button

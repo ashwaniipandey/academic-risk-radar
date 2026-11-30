@@ -149,7 +149,7 @@ export function CalendarManager({ windows }: { windows: CalendarRow[] }) {
             </div>
           </form>
           {error && (
-            <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-400">
+            <p role="alert" className="mt-3 text-xs text-rose-400">
               {error}
             </p>
           )}

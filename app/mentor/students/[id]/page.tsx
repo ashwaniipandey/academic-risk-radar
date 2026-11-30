@@ -30,12 +30,12 @@ import {
 
 function heatmapCellClass(attendancePct: number, internalMarks: number): string {
   if (attendancePct < 60 || internalMarks < 40) {
-    return "bg-red-50 text-red-900 border-red-200 dark:bg-red-950/60 dark:text-red-200 dark:border-red-800";
+    return "bg-rose-500/15 text-rose-300 border-rose-400/30";
   }
   if (attendancePct < 75 || internalMarks < 60) {
-    return "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800";
+    return "bg-amber-400/15 text-amber-300 border-amber-400/30";
   }
-  return "bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800";
+  return "bg-emerald-500/15 text-emerald-300 border-emerald-400/30";
 }
 
 async function Student360Content({

@@ -39,7 +39,7 @@ export function DeleteSourceCard() {
   }
 
   return (
-    <Card className="shadow-none border-red-200 dark:border-red-900/60">
+    <Card className="shadow-none border-rose-400/25">
       <CardHeader>
         <CardTitle className="text-base text-destructive">
           Delete Data by Source
@@ -58,7 +58,7 @@ export function DeleteSourceCard() {
             </p>
           )}
           {deletedCounts && (
-            <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 p-3 text-sm text-emerald-300">
               Deleted: {deletedCounts.academicRecords} academic records,{" "}
               {deletedCounts.enrollments} enrollments, {deletedCounts.subjects}{" "}
               subjects, {deletedCounts.users} users, {deletedCounts.importJobs}{" "}

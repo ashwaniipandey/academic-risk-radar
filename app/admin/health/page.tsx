@@ -141,8 +141,8 @@ async function HealthContent() {
                   variant="outline"
                   className={
                     env.isSet
-                      ? "border-emerald-300 text-emerald-700 dark:text-emerald-400"
-                      : "border-red-300 text-red-700 dark:text-red-400"
+                      ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+                      : "border-rose-400/30 bg-rose-500/15 text-rose-300"
                   }
                 >
                   {env.isSet ? "Set" : "Missing"}

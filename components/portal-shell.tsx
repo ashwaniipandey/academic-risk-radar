@@ -6,7 +6,6 @@ import type { Role } from "@prisma/client";
 import {
   Calendar,
   FileText,
-  GraduationCap,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -17,9 +16,9 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
 import { AlertBell } from "@/components/alert-bell";
+import { BrandCubes } from "@/components/landing/brand-cubes";
 import type { MentorAlertItem } from "@/lib/mentor/queries";
 import type { StudentAlertItem } from "@/lib/student/queries";
 import type { HeaderAlertItem } from "@/app/actions/alerts";
@@ -53,6 +52,13 @@ const ICONS: Record<NavIconName, React.ComponentType<{ className?: string }>> = 
   calendar: Calendar,
 };
 
+const ROLE_BADGE_CLASS: Record<Role, string> = {
+  STUDENT: "bg-[#ECF59B] text-[#09090B]",
+  MENTOR: "bg-[#C8B6FF] text-[#09090B]",
+  HOD: "bg-[#FDE68A] text-[#09090B]",
+  ADMIN: "bg-[#FFD6EE] text-[#09090B]",
+};
+
 interface PortalShellProps {
   userName: string;
   role: Role;
@@ -75,10 +81,10 @@ export function PortalShell({
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex">
+    <div className="min-h-screen bg-[#09090B] text-[#F8F8FA] flex">
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs lg:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
@@ -87,24 +93,22 @@ export function PortalShell({
       <aside
         aria-label="Primary Navigation"
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 shrink-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground flex flex-col shadow-[var(--shadow-sm)] transition-transform duration-200 lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 w-64 shrink-0 border-r border-white/10 bg-[#0E0E13] text-[#F8F8FA] flex flex-col transition-transform duration-200 lg:static lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="h-14 px-4 border-b border-sidebar-border flex items-center justify-between">
+        <div className="h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="flex items-center gap-2.5 font-semibold text-sm tracking-tight"
+            className="flex items-center gap-2.5 font-display font-bold text-sm tracking-tight text-white"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span>Academic Risk Radar</span>
+            <BrandCubes size="sm" />
+            <span className="truncate">Academic Risk Radar</span>
           </Link>
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden"
+            className="lg:hidden text-white/70 hover:text-white"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation menu"
           >
@@ -112,7 +116,19 @@ export function PortalShell({
           </Button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1">
+        <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide",
+              ROLE_BADGE_CLASS[role]
+            )}
+          >
+            {role}
+          </span>
+          <span className="text-[11px] text-white/50 truncate">{userName}</span>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = ICONS[item.icon];
             if (item.disabled) {
@@ -120,7 +136,7 @@ export function PortalShell({
                 <span
                   key={item.label}
                   aria-disabled="true"
-                  className="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium text-muted-foreground/60 cursor-not-allowed select-none"
+                  className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-white/30 cursor-not-allowed select-none"
                 >
                   <span className="flex items-center gap-3">
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -136,12 +152,13 @@ export function PortalShell({
               <Link
                 key={item.label}
                 href={item.href}
+                onClick={() => setSidebarOpen(false)}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
                   item.active
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                    ? "bg-[#ECF59B] text-[#09090B] font-semibold shadow-[0_0_20px_rgba(236,245,155,0.18)]"
+                    : "text-white/65 font-medium hover:text-white hover:bg-white/[0.06]"
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -151,32 +168,35 @@ export function PortalShell({
           })}
         </nav>
 
-        <div className="p-4 border-t border-sidebar-border text-xs text-muted-foreground">
-          Signed in as <span className="font-medium text-foreground">{role}</span>
+        <div className="p-4 border-t border-white/10 text-xs text-white/50">
+          Signed in as{" "}
+          <span className="font-semibold text-white/85">{role}</span>
         </div>
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 border-b border-border bg-card px-4 lg:px-6 flex items-center justify-between gap-4 shadow-[var(--shadow-sm)]">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 h-16 border-b border-white/10 bg-[#09090B]/85 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <Button
               variant="outline"
               size="icon"
-              className="lg:hidden"
+              className="lg:hidden rounded-full border-white/10 bg-[#131318] hover:bg-white/10 text-white"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation menu"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </Button>
-            <div>
-              <h1 className="text-sm font-semibold tracking-tight">{title}</h1>
-              <p className="text-xs text-muted-foreground hidden sm:block">
+            <div className="min-w-0">
+              <h1 className="font-display text-sm sm:text-base font-bold tracking-tight text-white truncate">
+                {title}
+              </h1>
+              <p className="text-xs text-white/50 hidden sm:block truncate">
                 {userName} · {role}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <AlertBell
               role={role}
               initialAlerts={
@@ -195,20 +215,22 @@ export function PortalShell({
                     : undefined
               }
             />
-            <ThemeToggle />
             <Link
               href="/account/password"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
               title="Change password"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-[#131318] hover:bg-white/10 px-3 text-xs font-medium text-white/85 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ECF59B]"
             >
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Change password</span>
             </Link>
             <form action={logoutAction}>
-              <Button type="submit" variant="outline" size="sm">
-                <LogOut className="h-4 w-4" aria-hidden="true" />
+              <button
+                type="submit"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-[#131318] hover:bg-white/10 px-3 text-xs font-medium text-white/85 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ECF59B]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Log out</span>
-              </Button>
+              </button>
             </form>
           </div>
         </header>

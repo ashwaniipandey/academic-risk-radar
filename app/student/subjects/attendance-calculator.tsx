@@ -100,12 +100,12 @@ export function AttendanceCalculator({ subjects }: Props) {
 
       {result && (
         <div
-          className={`rounded-md border p-4 text-sm ${
+          className={`rounded-xl border p-4 text-sm ${
             result.already
-              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+              ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
               : result.impossible
-              ? "border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
-              : "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+              ? "border-rose-400/30 bg-rose-500/15 text-rose-300"
+              : "border-amber-400/30 bg-amber-400/15 text-amber-300"
           }`}
         >
           {result.message}

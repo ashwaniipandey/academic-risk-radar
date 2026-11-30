@@ -303,7 +303,7 @@ export function PrivacyPanel({
           </form>
 
           {dryRunResult && (
-            <div className="rounded-md border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 p-3 flex items-center justify-between gap-3 flex-wrap text-xs">
+            <div className="rounded-xl border border-amber-400/30 bg-amber-400/15 p-3 text-amber-200 flex items-center justify-between gap-3 flex-wrap text-xs">
               <span>
                 Dry run: <strong>{dryRunResult.auditLogsCount}</strong> audit logs,{" "}
                 <strong>{dryRunResult.emailLogsCount}</strong> email logs,{" "}

@@ -31,10 +31,10 @@ interface UsersTableProps {
 }
 
 const ROLE_COLOURS: Record<Role, string> = {
-  STUDENT: "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300",
-  MENTOR: "border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300",
-  HOD: "border-purple-300 bg-purple-50 text-purple-800 dark:border-purple-800 dark:bg-purple-950/60 dark:text-purple-300",
-  ADMIN: "border-gray-300 bg-gray-50 text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300",
+  STUDENT: "border-[#ECF59B]/35 bg-[#ECF59B]/15 text-[#ECF59B]",
+  MENTOR: "border-[#C8B6FF]/35 bg-[#C8B6FF]/15 text-[#C8B6FF]",
+  HOD: "border-[#FDE68A]/35 bg-[#FDE68A]/15 text-[#FDE68A]",
+  ADMIN: "border-[#FFD6EE]/35 bg-[#FFD6EE]/15 text-[#FFD6EE]",
 };
 
 export function UsersTable({
@@ -85,12 +85,12 @@ export function UsersTable({
                 <TableCell className="text-muted-foreground">{u.department ?? "—"}</TableCell>
                 <TableCell className="text-muted-foreground">
                   {u.mentor?.name ?? (u.role === "STUDENT" ? (
-                    <span className="text-amber-600 dark:text-amber-400">Unassigned</span>
+                    <span className="text-amber-300">Unassigned</span>
                   ) : "—")}
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground font-mono">{u.source}</TableCell>
                 <TableCell>
-                  <span className={`inline-flex items-center gap-1 text-xs font-medium ${u.active ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`}>
+                  <span className={`inline-flex items-center gap-1 text-xs font-medium ${u.active ? "text-emerald-400" : "text-muted-foreground"}`}>
                     <span className={`h-1.5 w-1.5 rounded-full ${u.active ? "bg-emerald-500" : "bg-muted-foreground"}`} aria-hidden="true" />
                     {u.active ? "Active" : "Inactive"}
                   </span>

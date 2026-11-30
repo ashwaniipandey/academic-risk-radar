@@ -90,14 +90,14 @@ async function JobsContent({
             {isStale ? (
               <Badge
                 variant="outline"
-                className="border-amber-400 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                className="border-amber-400/30 bg-amber-400/15 text-amber-300"
               >
                 Last risk run &gt; 36h ago
               </Badge>
             ) : (
               <Badge
                 variant="outline"
-                className="border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                className="border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
               >
                 Nightly risk job healthy
               </Badge>

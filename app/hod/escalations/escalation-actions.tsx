@@ -21,7 +21,7 @@ export function EscalationStatusForm({
 
   if (status === "RESOLVED") {
     return (
-      <p className="text-xs text-emerald-700 dark:text-emerald-400">
+      <p className="text-xs text-emerald-400">
         Escalation resolved.
       </p>
     );
@@ -83,8 +83,8 @@ export function EscalationStatusForm({
           <span
             className={`text-xs ${
               feedback.type === "ok"
-                ? "text-emerald-700 dark:text-emerald-400"
-                : "text-red-600 dark:text-red-400"
+                ? "text-emerald-400"
+                : "text-rose-400"
             }`}
           >
             {feedback.text}

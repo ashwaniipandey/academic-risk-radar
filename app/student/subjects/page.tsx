@@ -72,7 +72,7 @@ async function SubjectsContent() {
                     return (
                       <TableRow
                         key={r.subjectId}
-                        className={weak ? "bg-amber-50/40 dark:bg-amber-950/20" : ""}
+                        className={weak ? "bg-amber-400/[0.06]" : ""}
                       >
                         <TableCell className="font-medium">
                           <span className="block text-sm">{r.subject.name}</span>
@@ -85,7 +85,7 @@ async function SubjectsContent() {
                           <span
                             className={
                               r.attendancePct < 75
-                                ? "text-amber-700 dark:text-amber-400 font-semibold"
+                                ? "text-amber-300 font-semibold"
                                 : ""
                             }
                           >
@@ -96,7 +96,7 @@ async function SubjectsContent() {
                           <span
                             className={
                               r.internalMarks < 40
-                                ? "text-amber-700 dark:text-amber-400 font-semibold"
+                                ? "text-amber-300 font-semibold"
                                 : ""
                             }
                           >
@@ -110,7 +110,7 @@ async function SubjectsContent() {
                           {weak && (
                             <Badge
                               variant="outline"
-                              className="text-[10px] border-amber-400 text-amber-700 dark:text-amber-400"
+                              className="text-[10px] border-amber-400/35 bg-amber-400/15 text-amber-300"
                             >
                               Needs attention
                             </Badge>

@@ -22,7 +22,7 @@ async function HeatmapContent() {
           title="Attendance Heatmap"
         >
           <Card>
-            <CardContent className="py-8 text-sm text-red-600 dark:text-red-400">
+            <CardContent className="py-8 text-sm text-rose-400">
               {err.message}
             </CardContent>
           </Card>

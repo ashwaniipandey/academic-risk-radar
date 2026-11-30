@@ -1,133 +1,182 @@
+"use client";
+
+import * as React from "react";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { ShieldCheck, TrendingDown, Users } from "lucide-react";
+
+const METRIC_PILLS = [
+  {
+    label: "Low Risk",
+    value: "64%",
+    dot: "bg-emerald-500",
+    offset: "-translate-y-1",
+  },
+  {
+    label: "Medium",
+    value: "24%",
+    dot: "bg-amber-400",
+    offset: "translate-y-0.5",
+  },
+  {
+    label: "High Risk",
+    value: "12%",
+    dot: "bg-[#FF6B4A]",
+    offset: "-translate-y-0.5",
+  },
+] as const;
+
 export function HeroIllustration() {
+  const prefersReducedMotion = useReducedMotion();
+  const stageRef = React.useRef<HTMLDivElement>(null);
+
+  const rawRotateX = useMotionValue(0);
+  const rawRotateY = useMotionValue(0);
+  const rotateX = useSpring(rawRotateX, { stiffness: 180, damping: 22 });
+  const rotateY = useSpring(rawRotateY, { stiffness: 180, damping: 22 });
+
+  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (prefersReducedMotion || !stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    rawRotateY.set(px * 14); // +/- 7deg
+    rawRotateX.set(-py * 14);
+  }
+
+  function handlePointerLeave() {
+    rawRotateX.set(0);
+    rawRotateY.set(0);
+  }
+
   return (
-    <div className="relative [perspective:1200px]">
-      {/* Background blur circles */}
-      <div
+    <figure
+      ref={stageRef}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      aria-label="Dashboard preview illustration showing risk tiers and downward risk trend"
+      className="relative w-full h-[220px] sm:h-[250px] overflow-hidden rounded-b-[28px] bg-[#E8F4FF] select-none"
+    >
+      {/* Vibrant layered organic background hills & arches */}
+      <svg
         aria-hidden="true"
-        className="pointer-events-none absolute -top-8 -left-8 h-48 w-48 rounded-full bg-primary/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-8 -right-8 h-48 w-48 rounded-full bg-primary/20 blur-3xl"
-      />
-
-      <figure
-        aria-label="Dashboard preview illustration showing risk tiers, trend line, and cohort bars"
-        className="relative rounded-2xl border border-border/40 bg-[var(--deep-panel)] text-[var(--deep-panel-foreground)] p-5 space-y-4 shadow-[var(--shadow-lg)] transition-transform duration-300 ease-out [transform:rotateY(-6deg)_rotateX(3deg)] hover:[transform:rotateY(0deg)_rotateX(0deg)] motion-reduce:[transform:none] motion-reduce:transition-none"
+        viewBox="0 0 600 250"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full"
       >
-        <div className="flex items-center justify-between border-b border-border/20 pb-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--deep-panel-foreground)]/80">
-            Portal Preview
-          </span>
-          <span className="rounded border border-border/30 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-[var(--deep-panel-foreground)]">
-            Illustration
-          </span>
-        </div>
+        <path
+          d="M0 190 C 120 110, 240 215, 390 135 C 490 80, 560 120, 600 105 L 600 250 L 0 250 Z"
+          fill="#60A5FA"
+          fillOpacity="0.28"
+        />
+        <path
+          d="M-20 220 C 110 140, 260 155, 380 205 C 470 240, 540 165, 620 185 L 620 260 L -20 260 Z"
+          fill="#FF6B4A"
+          fillOpacity="0.24"
+        />
+        <circle cx="520" cy="48" r="56" fill="#ECF59B" fillOpacity="0.7" />
+        <circle cx="88" cy="215" r="70" fill="#ECF59B" fillOpacity="0.45" />
+      </svg>
 
-        {/* Risk badge row: Low / Medium / High */}
-        <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-md border border-risk-low/30 bg-risk-low/20 px-2.5 py-2">
-            <div className="text-[11px] font-medium text-green-300">
-              Low Risk
-            </div>
-            <div className="mt-1 text-base font-semibold tabular-nums text-white">64%</div>
-          </div>
-          <div className="rounded-md border border-risk-medium/30 bg-risk-medium/20 px-2.5 py-2">
-            <div className="text-[11px] font-medium text-amber-300">
-              Medium Risk
-            </div>
-            <div className="mt-1 text-base font-semibold tabular-nums text-white">24%</div>
-          </div>
-          <div className="rounded-md border border-risk-high/30 bg-risk-high/20 px-2.5 py-2">
-            <div className="text-[11px] font-medium text-red-300">
-              High Risk
-            </div>
-            <div className="mt-1 text-base font-semibold tabular-nums text-white">12%</div>
-          </div>
-        </div>
+      {/* Top-right Illustration badge */}
+      <span className="absolute top-3.5 right-4 z-20 rounded-full border border-black/10 bg-white/80 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-[#09090B]">
+        Illustration
+      </span>
 
-        {/* Inline SVG trend line */}
-        <div className="rounded-md border border-border/20 bg-black/20 p-3">
-          <div className="mb-2 flex items-center justify-between text-xs text-[var(--deep-panel-foreground)]/70">
-            <span>Risk Score Trend</span>
-            <span>6-Month Window</span>
-          </div>
-          <svg
-            viewBox="0 0 280 76"
-            className="h-20 w-full overflow-visible"
-            role="img"
-            aria-label="Illustrative downward risk trend line"
-          >
-            <line
-              x1="0"
-              y1="20"
-              x2="280"
-              y2="20"
-              className="stroke-white/10"
-              strokeDasharray="3 3"
-              strokeWidth="1"
-            />
-            <line
-              x1="0"
-              y1="48"
-              x2="280"
-              y2="48"
-              className="stroke-white/10"
-              strokeDasharray="3 3"
-              strokeWidth="1"
-            />
-            <polyline
-              fill="none"
-              className="stroke-primary"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              points="10,22 64,18 118,30 172,38 226,50 270,58"
-            />
-            {[
-              [10, 22],
-              [64, 18],
-              [118, 30],
-              [172, 38],
-              [226, 50],
-              [270, 58],
-            ].map(([cx, cy], idx) => (
-              <circle
-                key={idx}
-                cx={cx}
-                cy={cy}
-                r="3.5"
-                className="fill-primary stroke-[var(--deep-panel)]"
-                strokeWidth="1.5"
-              />
-            ))}
-          </svg>
-        </div>
-
-        {/* Cohort bar indicators */}
-        <div className="space-y-2">
-          <div className="text-xs text-[var(--deep-panel-foreground)]/70">
-            Factor Breakdown
-          </div>
-          <div className="space-y-1.5">
-            {[
-              { label: "Attendance", width: "78%" },
-              { label: "Internal Marks", width: "62%" },
-              { label: "Assignments", width: "85%" },
-            ].map((bar) => (
-              <div key={bar.label} className="grid grid-cols-[96px_1fr] items-center gap-2 text-xs">
-                <span className="text-[var(--deep-panel-foreground)]/80">{bar.label}</span>
-                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-primary"
-                    style={{ width: bar.width }}
-                  />
+      {/* Interactive 3D perspective stage */}
+      <div className="perspective-1200 relative z-10 flex h-full w-full items-center justify-center px-4 sm:px-8 pb-6 pt-4">
+        <motion.div
+          style={prefersReducedMotion ? undefined : { rotateX, rotateY }}
+          className="preserve-3d w-full max-w-[440px] rounded-2xl border border-white/80 bg-white/85 backdrop-blur-md p-3.5 sm:p-4 shadow-[0_18px_40px_rgba(15,23,42,0.12)]"
+        >
+          {/* Staggered floating metric pills */}
+          <div className="grid grid-cols-3 gap-2 mb-3">
+            {METRIC_PILLS.map((pill) => (
+              <div
+                key={pill.label}
+                className={`rounded-xl border border-black/5 bg-white px-2.5 py-1.5 shadow-sm transition-transform ${pill.offset}`}
+              >
+                <div className="flex items-center gap-1.5 text-[10px] font-medium text-black/65">
+                  <span className={`h-2 w-2 rounded-full ${pill.dot}`} />
+                  <span className="truncate">{pill.label}</span>
+                </div>
+                <div className="mt-0.5 font-mono text-sm sm:text-base font-bold text-[#09090B] tabular-nums">
+                  {pill.value}
                 </div>
               </div>
             ))}
           </div>
-        </div>
-      </figure>
-    </div>
+
+          {/* Animated SVG risk-reduction curve */}
+          <div className="rounded-xl border border-black/5 bg-[#F8FBFF] px-3 py-2">
+            <div className="mb-1 flex items-center justify-between text-[10px] font-medium text-black/55">
+              <span>Risk Reduction Curve</span>
+              <span className="font-mono text-emerald-700">-18.4 pts</span>
+            </div>
+            <svg
+              viewBox="0 0 320 68"
+              className="h-14 w-full overflow-visible"
+              role="img"
+              aria-label="Illustrative smooth downward risk curve"
+            >
+              <line
+                x1="0"
+                y1="20"
+                x2="320"
+                y2="20"
+                stroke="#09090B"
+                strokeOpacity="0.07"
+                strokeDasharray="3 3"
+              />
+              <line
+                x1="0"
+                y1="46"
+                x2="320"
+                y2="46"
+                stroke="#09090B"
+                strokeOpacity="0.07"
+                strokeDasharray="3 3"
+              />
+              <motion.path
+                d="M12 16 C 65 14, 95 28, 150 32 C 205 36, 245 50, 306 56"
+                fill="none"
+                stroke="#09090B"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                initial={
+                  prefersReducedMotion ? { pathLength: 1 } : { pathLength: 0 }
+                }
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 1.1, ease: "easeOut" }}
+              />
+              {[
+                { cx: 12, cy: 16, fill: "#FF6B4A" },
+                { cx: 150, cy: 32, fill: "#FBBF24" },
+                { cx: 306, cy: 56, fill: "#22C55E" },
+              ].map((pt, idx) => (
+                <g key={idx}>
+                  <circle cx={pt.cx} cy={pt.cy} r="6" fill={pt.fill} fillOpacity="0.22" />
+                  <circle cx={pt.cx} cy={pt.cy} r="3.5" fill={pt.fill} stroke="#FFFFFF" strokeWidth="1.5" />
+                </g>
+              ))}
+            </svg>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Bottom-left overlapping circular white icon chips */}
+      <div
+        aria-hidden="true"
+        className="absolute bottom-3.5 left-4 z-20 flex items-center -space-x-2"
+      >
+        {[ShieldCheck, TrendingDown, Users].map((Icon, i) => (
+          <span
+            key={i}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-black/5 bg-white text-black shadow-sm"
+          >
+            <Icon className="h-4 w-4" />
+          </span>
+        ))}
+      </div>
+    </figure>
   );
 }

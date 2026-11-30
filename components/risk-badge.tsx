@@ -11,17 +11,17 @@ export const RISK_CONFIG: Record<
   LOW: {
     label: "Low Risk",
     className:
-      "border-risk-low/30 bg-risk-low/10 text-risk-low",
+      "border-emerald-400/30 bg-emerald-500/15 text-emerald-300",
   },
   MEDIUM: {
     label: "Medium Risk",
     className:
-      "border-risk-medium/30 bg-risk-medium/10 text-risk-medium",
+      "border-amber-400/30 bg-amber-400/15 text-amber-300",
   },
   HIGH: {
     label: "High Risk",
     className:
-      "border-risk-high/30 bg-risk-high/10 text-risk-high",
+      "border-rose-400/30 bg-rose-500/15 text-rose-300",
   },
 };
 

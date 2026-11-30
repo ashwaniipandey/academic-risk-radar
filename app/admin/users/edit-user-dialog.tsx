@@ -151,7 +151,7 @@ export function EditUserDialog({
             <DialogPrimitive.Title className="text-base font-semibold mb-3">
               Password Reset
             </DialogPrimitive.Title>
-            <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 mb-4">
+            <div className="rounded-md border border-emerald-400/30 bg-emerald-500/15 p-3 text-sm text-emerald-300 mb-4">
               <p className="font-medium mb-1">Temporary password (copy now):</p>
               <code className="font-mono text-base">{tempPassword}</code>
             </div>

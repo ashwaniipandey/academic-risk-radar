@@ -71,10 +71,10 @@ export function MentorMapPanel({
       {message && (
         <div
           role="alert"
-          className={`rounded-md border px-3 py-2 text-sm ${
+          className={`rounded-xl border px-3 py-2 text-sm ${
             message.ok
-              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
-              : "border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"
+              ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+              : "border-rose-400/30 bg-rose-500/15 text-rose-300"
           }`}
         >
           {message.text}
@@ -118,7 +118,7 @@ export function MentorMapPanel({
                     <td className="px-3 py-2 text-muted-foreground">{s.department ?? "—"}</td>
                     <td className="px-3 py-2 text-muted-foreground">
                       {s.mentor?.name ?? (
-                        <span className="text-amber-600 dark:text-amber-400">Unassigned</span>
+                        <span className="text-amber-300">Unassigned</span>
                       )}
                     </td>
                   </tr>

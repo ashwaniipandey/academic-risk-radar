@@ -135,13 +135,13 @@ export function AlertBell({ role, initialAlerts }: AlertBellProps) {
         onClick={() => setOpen((prev) => !prev)}
         aria-label={`Unread alerts (${alerts.length})`}
         aria-expanded={open}
-        className="relative"
+        className="relative rounded-full border-white/10 bg-[#131318] hover:bg-white/10 text-white/85"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {alerts.length > 0 && (
           <span
-            className={`absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-primary-foreground ${
-              role === "STUDENT" ? "bg-primary" : "bg-risk-high"
+            className={`absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-[#09090B] ${
+              role === "STUDENT" ? "bg-[#ECF59B]" : "bg-[#FF6B6B]"
             }`}
           >
             {alerts.length > 9 ? "9+" : alerts.length}
@@ -153,12 +153,12 @@ export function AlertBell({ role, initialAlerts }: AlertBellProps) {
         <div
           role="region"
           aria-label="Recent alerts"
-          className="absolute right-0 mt-2 w-80 rounded-md border border-border bg-card p-2 shadow-sm z-50"
+          className="absolute right-0 mt-2 w-80 rounded-2xl border border-white/15 bg-[#14141B] p-2.5 shadow-2xl z-50 text-[#F8F8FA]"
         >
-          <div className="px-2 py-1.5 text-xs font-semibold border-b border-border flex items-center justify-between gap-2">
+          <div className="px-2 py-1.5 text-xs font-semibold border-b border-white/10 flex items-center justify-between gap-2">
             <span>
               {title}{" "}
-              <span className="text-muted-foreground font-normal">
+              <span className="text-white/55 font-normal">
                 ({alerts.length})
               </span>
             </span>
@@ -167,20 +167,20 @@ export function AlertBell({ role, initialAlerts }: AlertBellProps) {
                 type="button"
                 onClick={handleMarkAllRead}
                 disabled={busy}
-                className="text-[11px] font-medium text-primary hover:underline disabled:opacity-50"
+                className="text-[11px] font-semibold text-[#ECF59B] hover:underline disabled:opacity-50"
               >
                 Mark all as read
               </button>
             )}
           </div>
           {alerts.length === 0 ? (
-            <p className="py-6 text-center text-xs text-muted-foreground">
+            <p className="py-6 text-center text-xs text-white/55">
               {role === "STUDENT"
                 ? "You're all caught up! No new messages."
                 : "No unread alerts."}
             </p>
           ) : (
-            <ul className="max-h-72 overflow-y-auto divide-y divide-border">
+            <ul className="max-h-72 overflow-y-auto divide-y divide-white/10">
               {alerts.map((a) => {
                 const href = getAlertHref(role, a);
                 return (

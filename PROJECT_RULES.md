@@ -24,9 +24,10 @@
 - Student suggestions come from deterministic rules and templates; no external AI for now.
 
 ## Design System
-- Formal university portal aesthetic: warm cream + deep indigo theme (`#EDE8D0` / `#3730A3` in light mode, `#16141C` / `#8B8AF0` in dark mode), Inter font, structured cards and tables. Gradients and soft layered shadows are allowed in moderation, but the portal must remain formal and readable.
-- Light/dark theme toggle in header, persisted across sessions.
-- Risk colours: Low (`#2F7D4F` / `#4ADE80`), Medium (`#8A5A12` / `#FBBF24`), High (`#B83232` / `#F87171`), always paired with a text label.
+- Single locked dark Obsidian + Pastel Bento aesthetic (no light/dark toggle): pitch black `#000000` / obsidian `#09090B` canvas, pure white `#FFFFFF` landing bento cards, elevated charcoal `#131318` dashboard cards, and pastel accents — Butter-Lime `#ECF59B` (primary accent), Blush Pink `#FFD6EE`, Lavender `#C8B6FF`, Warm Yellow `#FDE68A`, Soft Coral `#FF8C73`.
+- Typography: `Plus Jakarta Sans` (bold geometric display headings), `Inter` (body), and `Geist Mono` (numbers/code) via `next/font/google`.
+- Motion & assets: `framer-motion` spring animations and CSS 3D perspective allowed, always respecting `prefers-reduced-motion`. No external images, scripts, or CDN assets (must comply with CSP).
+- Risk colours: Low (`#4ADE80`), Medium (`#FBBF24`), High (`#FF6B6B`), always paired with explicit text labels (`Low Risk`, `Medium Risk`, `High Risk`).
 - Layout: left sidebar + top header, responsive across viewports.
 - Every screen must include loading, empty, and error states, and follow accessibility best practices.
 

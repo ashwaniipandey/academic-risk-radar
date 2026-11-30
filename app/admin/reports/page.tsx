@@ -134,7 +134,7 @@ async function ReportsContent({
           <Card className="shadow-none">
             <CardHeader className="pb-2">
               <CardDescription>High Risk</CardDescription>
-              <CardTitle className="text-2xl text-red-700 dark:text-red-400">
+              <CardTitle className="text-2xl text-rose-400">
                 {data.riskCounts.high}
               </CardTitle>
             </CardHeader>

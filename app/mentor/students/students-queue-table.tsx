@@ -116,7 +116,7 @@ export function StudentsQueueTable({ rows }: { rows: SerializableQueueRow[] }) {
           role="status"
           className={`text-xs ${
             feedback.ok
-              ? "text-emerald-700 dark:text-emerald-300"
+              ? "text-emerald-300"
               : "text-destructive"
           }`}
         >
@@ -193,7 +193,7 @@ export function StudentsQueueTable({ rows }: { rows: SerializableQueueRow[] }) {
                     {r.noContact7Days && (
                       <Badge
                         variant="outline"
-                        className="text-[11px] border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                        className="text-[11px] border-amber-400/30 bg-amber-400/15 text-amber-300"
                       >
                         No contact in 7 days
                       </Badge>
@@ -201,7 +201,7 @@ export function StudentsQueueTable({ rows }: { rows: SerializableQueueRow[] }) {
                     {r.riskRising && (
                       <Badge
                         variant="outline"
-                        className="text-[11px] border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"
+                        className="text-[11px] border-rose-400/30 bg-rose-500/15 text-rose-300"
                       >
                         Risk rising
                       </Badge>
@@ -209,7 +209,7 @@ export function StudentsQueueTable({ rows }: { rows: SerializableQueueRow[] }) {
                     {r.followUpOverdue && (
                       <Badge
                         variant="outline"
-                        className="text-[11px] border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"
+                        className="text-[11px] border-rose-400/30 bg-rose-500/15 text-rose-300"
                       >
                         Follow-up overdue
                       </Badge>

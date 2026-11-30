@@ -239,8 +239,8 @@ export function NotificationsPanel({
                   role="status"
                   className={`text-xs ${
                     msg.ok
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-red-600 dark:text-red-400"
+                      ? "text-emerald-400"
+                      : "text-rose-400"
                   }`}
                 >
                   {msg.text}
