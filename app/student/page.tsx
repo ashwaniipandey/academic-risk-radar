@@ -1,0 +1,232 @@
+import { Suspense } from "react";
+import { requireRole } from "@/lib/permissions";
+import { getStudentNavItems } from "@/lib/student-nav";
+import { getStudentHomeData } from "@/lib/student/queries";
+import { PortalShell } from "@/components/portal-shell";
+import { RiskBadge } from "@/components/risk-badge";
+import { StudentAlertBell } from "@/app/student/student-alert-bell";
+import { StudentRiskChart } from "@/app/student/student-risk-chart";
+import { getSuggestion, inferSuggestionType } from "@/lib/suggestions";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+
+const LEVEL_MESSAGES: Record<string, string> = {
+  LOW: "You're on track! Keep up the great work.",
+  MEDIUM: "Let's work on a few areas together — small steps make a big difference.",
+  HIGH: "Your mentor is here to support you. You're not alone in this.",
+};
+
+function assignmentRate(submitted: number, total: number): string {
+  if (total === 0) return "N/A";
+  return `${submitted}/${total} (${Math.round((submitted / total) * 100)}%)`;
+}
+
+function isWeak(attendancePct: number, internalMarks: number): boolean {
+  return attendancePct < 75 || internalMarks < 40;
+}
+
+async function StudentHomeContent() {
+  const user = await requireRole("STUDENT");
+  const data = await getStudentHomeData(user.id);
+
+  const latestRisk = data.latestRisk;
+  const level = (latestRisk?.level ?? "LOW") as "LOW" | "MEDIUM" | "HIGH";
+  const reasons = Array.isArray(latestRisk?.reasons)
+    ? (latestRisk.reasons as string[])
+    : [];
+
+  const navItems = getStudentNavItems("/student");
+
+  // Build a custom PortalShell header with the student alert bell
+  return (
+    <PortalShell
+      userName={user.name ?? "Student"}
+      role={user.role}
+      navItems={navItems}
+      title="Student Portal"
+      alerts={undefined}
+      studentAlerts={data.alerts}
+    >
+      <div className="space-y-6">
+        {/* Status Card */}
+        <Card className="card-raised">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">My Academic Status</CardTitle>
+            <CardDescription>Based on your latest available data</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {latestRisk ? (
+              <>
+                <div className="flex items-center gap-3">
+                  <RiskBadge level={level} />
+                  <span className="text-sm font-medium">
+                    Score: {Math.round(latestRisk.score)}/100
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground">{LEVEL_MESSAGES[level]}</p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No risk data yet — check back after your records are imported.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 6-month trend */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">My Progress — Last 6 Months</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <StudentRiskChart data={data.riskHistory} />
+          </CardContent>
+        </Card>
+
+        {/* Reasons + Suggestions */}
+        {reasons.length > 0 && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Areas to Work On</CardTitle>
+              <CardDescription>
+                Each area has a suggestion to help you improve.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-4">
+                {reasons.map((reason, i) => {
+                  const type = inferSuggestionType(reason);
+                  const suggestion = getSuggestion(reason, type);
+                  return (
+                    <li key={i} className="rounded-md border border-border p-3 space-y-1">
+                      <p className="text-sm font-medium text-foreground">{reason}</p>
+                      <p className="text-xs text-muted-foreground">
+                        💡 {suggestion}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Weak subjects */}
+        {data.subjectRecords.length > 0 && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">My Subjects Overview</CardTitle>
+              <CardDescription>
+                Subjects highlighted in amber need a little extra attention.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Subject</TableHead>
+                    <TableHead className="text-right">Attendance</TableHead>
+                    <TableHead className="text-right">Marks</TableHead>
+                    <TableHead className="text-right">Assignments</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.subjectRecords.map((r) => {
+                    const weak = isWeak(r.attendancePct, r.internalMarks);
+                    return (
+                      <TableRow
+                        key={r.subjectId}
+                        className={weak ? "bg-amber-50/40 dark:bg-amber-950/20" : ""}
+                      >
+                        <TableCell className="font-medium">
+                          <span className="block text-sm">{r.subjectName}</span>
+                          <span className="text-xs text-muted-foreground">{r.subjectCode}</span>
+                        </TableCell>
+                        <TableCell className="text-right text-sm">
+                          <span className={r.attendancePct < 75 ? "text-amber-700 dark:text-amber-400 font-semibold" : ""}>
+                            {r.attendancePct.toFixed(1)}%
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right text-sm">
+                          <span className={r.internalMarks < 40 ? "text-amber-700 dark:text-amber-400 font-semibold" : ""}>
+                            {r.internalMarks.toFixed(1)}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right text-sm text-muted-foreground">
+                          {assignmentRate(r.assignmentsSubmitted, r.assignmentsTotal)}
+                        </TableCell>
+                        <TableCell>
+                          {weak && (
+                            <Badge variant="outline" className="text-[10px] border-amber-400 text-amber-700 dark:text-amber-400">
+                              Needs attention
+                            </Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Open action items teaser */}
+        {data.openActionItems.length > 0 && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Pending Action Items</CardTitle>
+              <CardDescription>
+                You have {data.openActionItems.length} open item
+                {data.openActionItems.length !== 1 ? "s" : ""}.{" "}
+                <a href="/student/action-plan" className="underline text-primary">
+                  View all →
+                </a>
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        )}
+
+        {/* Meetings & mentor support */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Mentor Meetings</CardTitle>
+            <CardDescription>
+              View upcoming sessions, shared mentor notes, or request a meeting.{" "}
+              <a href="/student/meetings" className="underline text-primary">
+                Go to Meetings →
+              </a>
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    </PortalShell>
+  );
+}
+
+export default function StudentHomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 text-sm text-muted-foreground">Loading your dashboard…</div>
+      }
+    >
+      <StudentHomeContent />
+    </Suspense>
+  );
+}

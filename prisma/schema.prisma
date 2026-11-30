@@ -1,0 +1,362 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+  HOD
+  ADMIN
+}
+
+enum DataSource {
+  DEMO
+  UCI
+  LPU
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum InterventionStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum InterventionOutcome {
+  IMPROVED
+  NO_CHANGE
+  ESCALATED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  role         Role
+  department   String?
+  mentorId     String?
+  passwordHash       String
+  mustChangePassword Boolean    @default(false)
+  active             Boolean    @default(true)
+  source       DataSource @default(DEMO)
+  createdAt    DateTime   @default(now())
+
+  mentor               User?            @relation("MentorMentees", fields: [mentorId], references: [id], onDelete: SetNull)
+  mentees              User[]           @relation("MentorMentees")
+  enrollments          Enrollment[]
+  academicRecords      AcademicRecord[]
+  riskScores           RiskScore[]
+  studentInterventions Intervention[]   @relation("StudentInterventions")
+  mentorInterventions  Intervention[]   @relation("MentorInterventions")
+  receivedAlerts       Alert[]          @relation("AlertRecipient")
+  studentAlerts        Alert[]          @relation("AlertStudent")
+  sentEscalations      Escalation[]     @relation("EscalationSender")
+  importJobs           ImportJob[]
+  auditLogs            AuditLog[]
+  settingHistories     SettingHistory[]
+  emailLogs            EmailLog[]
+  passwordTokens       PasswordToken[]
+  deletionRequests     DeletionRequest[] @relation("DeletionStudent")
+  decidedDeletions     DeletionRequest[] @relation("DeletionDecider")
+  studentOutcomes      StudentOutcome[]
+
+  @@index([role])
+  @@index([department])
+  @@index([mentorId])
+}
+
+model Subject {
+  id         String     @id @default(cuid())
+  code       String     @unique
+  name       String
+  department String
+  source     DataSource
+
+  enrollments     Enrollment[]
+  academicRecords AcademicRecord[]
+
+  @@index([department])
+}
+
+model Enrollment {
+  id        String @id @default(cuid())
+  studentId String
+  subjectId String
+  semester  String
+
+  student User    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subjectId, semester])
+  @@index([subjectId])
+  @@index([semester])
+}
+
+model AcademicRecord {
+  id                   String     @id @default(cuid())
+  studentId            String
+  subjectId            String
+  period               String
+  attendancePct        Float
+  internalMarks        Float
+  assignmentsSubmitted Int
+  assignmentsTotal     Int
+  source               DataSource
+
+  student User    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subjectId, period])
+  @@index([studentId])
+  @@index([subjectId])
+  @@index([period])
+}
+
+model RiskScore {
+  id           String    @id @default(cuid())
+  studentId    String
+  score        Float
+  level        RiskLevel
+  reasons      Json
+  modelVersion String
+  createdAt    DateTime  @default(now())
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@index([level])
+}
+
+model Intervention {
+  id           String               @id @default(cuid())
+  studentId    String
+  mentorId     String
+  type         String
+  meetingDate  DateTime
+  notes        String
+  sharedNotes  String?
+  status       InterventionStatus   @default(OPEN)
+  outcome      InterventionOutcome?
+  followUpDate DateTime?
+  baselineRisk Float
+  createdAt    DateTime             @default(now())
+
+  student     User         @relation("StudentInterventions", fields: [studentId], references: [id], onDelete: Cascade)
+  mentor      User         @relation("MentorInterventions", fields: [mentorId], references: [id], onDelete: Cascade)
+  actionItems ActionItem[]
+  escalations Escalation[]
+
+  @@index([studentId])
+  @@index([mentorId])
+  @@index([status])
+}
+
+model ActionItem {
+  id             String   @id @default(cuid())
+  interventionId String
+  title          String
+  dueDate        DateTime
+  done           Boolean  @default(false)
+
+  intervention Intervention @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+
+  @@index([interventionId])
+}
+
+model Alert {
+  id        String   @id @default(cuid())
+  userId    String
+  studentId String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user    User @relation("AlertRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  student User @relation("AlertStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([studentId])
+}
+
+model Escalation {
+  id             String   @id @default(cuid())
+  interventionId String
+  fromId         String
+  toRole         Role
+  status         String
+  createdAt      DateTime @default(now())
+
+  intervention Intervention @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+  from         User         @relation("EscalationSender", fields: [fromId], references: [id], onDelete: Cascade)
+
+  @@index([interventionId])
+  @@index([toRole, status])
+}
+
+model ImportJob {
+  id          String     @id @default(cuid())
+  type        String
+  source      DataSource
+  status      String
+  rowCount    Int
+  errorCount  Int
+  errorReport Json
+  createdById String
+  createdAt   DateTime   @default(now())
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([createdById])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String
+  entity    String
+  entityId  String
+  metadata  Json
+  createdAt DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([actorId, createdAt])
+  @@index([entity, entityId])
+}
+
+model Setting {
+  key   String @id @unique
+  value Json
+}
+
+model SettingHistory {
+  id          String   @id @default(cuid())
+  key         String
+  value       Json
+  changedById String
+  createdAt   DateTime @default(now())
+
+  changedBy User @relation(fields: [changedById], references: [id], onDelete: Cascade)
+
+  @@index([key, createdAt])
+}
+
+model AcademicCalendar {
+  id        String   @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+
+  @@index([startDate, endDate])
+}
+
+model JobRun {
+  id         String    @id @default(cuid())
+  name       String
+  status     String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  processed  Int       @default(0)
+  failed     Int       @default(0)
+  error      String?
+
+  @@index([name, startedAt])
+}
+
+model EmailLog {
+  id        String   @id @default(cuid())
+  toUserId  String?
+  template  String
+  status    String
+  error     String?
+  createdAt DateTime @default(now())
+
+  toUser User? @relation(fields: [toUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([toUserId])
+}
+
+model PasswordToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model NotificationTemplate {
+  key       String   @id @unique
+  subject   String
+  body      String
+  updatedAt DateTime @updatedAt
+}
+
+enum DeletionRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  DONE
+}
+
+model DeletionRequest {
+  id          String                @id @default(cuid())
+  studentId   String
+  requestedAt DateTime              @default(now())
+  status      DeletionRequestStatus @default(PENDING)
+  decidedById String?
+  note        String?
+
+  student   User  @relation("DeletionStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  decidedBy User? @relation("DeletionDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([studentId, status])
+  @@index([status, requestedAt])
+}
+
+enum OutcomeResult {
+  PASS
+  FAIL
+  DROPOUT
+}
+
+model StudentOutcome {
+  id        String        @id @default(cuid())
+  studentId String
+  period    String
+  result    OutcomeResult
+  source    DataSource
+  createdAt DateTime      @default(now())
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, period])
+  @@index([period])
+  @@index([source])
+}
+
+model RateLimit {
+  key         String    @id
+  count       Int       @default(0)
+  windowStart DateTime  @default(now())
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@index([lockedUntil])
+}
