@@ -132,7 +132,7 @@ export function RoleShowcaseBento() {
     <section
       id="roles"
       aria-labelledby="roles-heading"
-      className="scroll-mt-24 bg-[#000000] text-white py-20 sm:py-28 px-4 sm:px-8 relative overflow-x-clip border-t border-white/5"
+      className="scroll-mt-24 bg-transparent text-white py-20 sm:py-28 px-4 sm:px-8 relative overflow-x-clip border-t border-white/[0.04]"
     >
       <div className="mx-auto max-w-[1380px]">
         {/* Top Control Row */}
