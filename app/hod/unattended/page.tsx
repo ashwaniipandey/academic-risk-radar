@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import Link from "next/link";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
@@ -139,9 +140,7 @@ export default function HodUnattendedPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading unattended cases...
-        </div>
+        <RadarLoader label="SCANNING UNATTENDED HIGH-RISK CASES..." showSkeletons />
       }
     >
       <UnattendedContent />

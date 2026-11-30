@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
 import { getHodMentorWorkload } from "@/lib/hod/queries";
@@ -125,9 +126,7 @@ export default function HodMentorsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading mentor workload...
-        </div>
+        <RadarLoader label="LOADING MENTOR WORKLOAD..." showSkeletons />
       }
     >
       <MentorsContent />

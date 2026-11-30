@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
 import { getHodHeatmapData } from "@/lib/hod/queries";
@@ -51,9 +52,7 @@ export default function HodHeatmapPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading attendance heatmap...
-        </div>
+        <RadarLoader label="SYNCHRONIZING ATTENDANCE HEATMAP..." showSkeletons />
       }
     >
       <HeatmapContent />

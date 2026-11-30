@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
@@ -81,9 +82,7 @@ export default function AdminPrivacyPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading privacy governance...
-        </div>
+        <RadarLoader label="LOADING PRIVACY GOVERNANCE..." showSkeletons />
       }
     >
       <PrivacyContent />

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Calendar, ClipboardList, FileText } from "lucide-react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { requireRole } from "@/lib/permissions";
 import { getStudentNavItems } from "@/lib/student-nav";
 import {
@@ -265,7 +266,7 @@ export default function StudentActionPlanPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">Loading action plan…</div>
+        <RadarLoader label="LOADING ACTION PLAN..." showSkeletons />
       }
     >
       <ActionPlanContent />

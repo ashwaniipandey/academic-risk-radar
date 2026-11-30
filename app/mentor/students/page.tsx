@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import type { RiskLevel } from "@prisma/client";
 import { requireRole } from "@/lib/permissions";
 import { getMentorNavItems } from "@/lib/mentor-nav";
@@ -117,9 +118,7 @@ export default function MentorStudentsPage(props: PageProps) {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading assigned students...
-        </div>
+        <RadarLoader label="LOADING MENTEE QUEUE..." showSkeletons />
       }
     >
       <MentorStudentsContent {...props} />

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Calendar, Clock, MapPin, MessageSquare } from "lucide-react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { requireRole } from "@/lib/permissions";
 import { getStudentNavItems } from "@/lib/student-nav";
 import { getStudentMeetings } from "@/lib/student/queries";
@@ -266,7 +267,7 @@ export default function StudentMeetingsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">Loading meetings…</div>
+        <RadarLoader label="LOADING MEETINGS & REQUESTS..." showSkeletons />
       }
     >
       <MeetingsContent />

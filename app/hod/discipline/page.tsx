@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
 import { getHodDisciplineData } from "@/lib/hod/queries";
@@ -52,9 +53,7 @@ export default function HodDisciplinePage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading department discipline registry…
-        </div>
+        <RadarLoader label="LOADING UMC & DISCIPLINE REGISTRY..." showSkeletons />
       }
     >
       <HodDisciplineContent />

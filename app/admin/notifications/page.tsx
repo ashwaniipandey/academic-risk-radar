@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
@@ -172,9 +173,7 @@ export default function AdminNotificationsPage({
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading notifications...
-        </div>
+        <RadarLoader label="LOADING NOTIFICATION SETTINGS..." showSkeletons />
       }
     >
       <NotificationsContent searchParams={searchParams} />

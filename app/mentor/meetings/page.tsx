@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { requireRole } from "@/lib/permissions";
 import { getMentorNavItems } from "@/lib/mentor-nav";
 import { getMentorUnreadAlerts } from "@/lib/mentor/queries";
@@ -67,9 +68,7 @@ export default function MentorMeetingsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading meeting requests…
-        </div>
+        <RadarLoader label="LOADING MEETING REQUESTS..." showSkeletons />
       }
     >
       <MentorMeetingsContent />

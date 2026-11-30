@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
@@ -125,9 +126,7 @@ export default function ImportJobsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading import jobs...
-        </div>
+        <RadarLoader label="LOADING IMPORT JOB HISTORY..." showSkeletons />
       }
     >
       <JobsListContent />

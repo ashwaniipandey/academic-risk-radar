@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import {
   Card,
   CardContent,
@@ -110,7 +111,7 @@ export default function UsersPage(props: PageProps) {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">Loading users…</div>
+        <RadarLoader label="LOADING USER DIRECTORY..." showSkeletons />
       }
     >
       <UsersPageContent {...props} />

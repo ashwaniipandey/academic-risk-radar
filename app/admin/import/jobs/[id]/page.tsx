@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -121,9 +122,7 @@ export default function ImportJobDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading job details...
-        </div>
+        <RadarLoader label="LOADING IMPORT JOB DETAILS..." showSkeletons />
       }
     >
       <JobDetailContent params={params} />

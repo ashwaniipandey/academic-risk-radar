@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
@@ -274,9 +275,7 @@ export default function AdminAuditPage({
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading audit log...
-        </div>
+        <RadarLoader label="LOADING IMMUTABLE AUDIT LOG..." showSkeletons />
       }
     >
       <AuditContent searchParams={searchParams} />

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
@@ -220,9 +221,7 @@ export default function AdminJobsPage({
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading job monitor...
-        </div>
+        <RadarLoader label="LOADING BACKGROUND JOB MONITOR..." showSkeletons />
       }
     >
       <JobsContent searchParams={searchParams} />

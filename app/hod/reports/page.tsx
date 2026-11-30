@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
 import { getHodReportData } from "@/lib/hod/queries";
@@ -146,9 +147,7 @@ export default function HodReportsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading report preview...
-        </div>
+        <RadarLoader label="GENERATING REPORT PREVIEW..." showSkeletons />
       }
     >
       <ReportsContent />

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { requireRole } from "@/lib/permissions";
 import { getMentorNavItems } from "@/lib/mentor-nav";
 import { getMentorTodayData } from "@/lib/mentor/queries";
@@ -310,9 +311,7 @@ export default function MentorHomePage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading mentor dashboard...
-        </div>
+        <RadarLoader label="LOADING MENTOR DASHBOARD..." showSkeletons />
       }
     >
       <MentorTodayContent />

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
 import { getAdminNavItems } from "@/lib/admin-nav";
@@ -201,9 +202,7 @@ export default function AdminRiskPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading risk engine settings...
-        </div>
+        <RadarLoader label="LOADING RISK ENGINE SETTINGS..." showSkeletons />
       }
     >
       <RiskPageContent />

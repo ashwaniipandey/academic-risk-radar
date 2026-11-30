@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { redirect } from "next/navigation";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getAdminNavItems } from "@/lib/admin-nav";
@@ -77,9 +78,7 @@ export default function AdminImpactPage({
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading intervention impact analysis...
-        </div>
+        <RadarLoader label="COMPUTING MATCHED IMPACT ANALYSIS..." showSkeletons />
       }
     >
       <AdminImpactContent searchParams={searchParams} />

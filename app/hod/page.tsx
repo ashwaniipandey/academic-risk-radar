@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
 import { getHodOverviewData } from "@/lib/hod/queries";
@@ -303,9 +304,7 @@ export default function HodHomePage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading HOD overview...
-        </div>
+        <RadarLoader label="LOADING DEPARTMENT OVERVIEW..." showSkeletons />
       }
     >
       <HodOverviewContent />

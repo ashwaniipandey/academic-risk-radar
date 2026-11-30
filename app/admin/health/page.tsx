@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
@@ -160,9 +161,7 @@ export default function AdminHealthPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading system health...
-        </div>
+        <RadarLoader label="INSPECTING SYSTEM HEALTH..." showSkeletons />
       }
     >
       <HealthContent />

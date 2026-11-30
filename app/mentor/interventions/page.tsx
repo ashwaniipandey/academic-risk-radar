@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import type { InterventionOutcome, InterventionStatus } from "@prisma/client";
 import { requireRole } from "@/lib/permissions";
 import { getMentorNavItems } from "@/lib/mentor-nav";
@@ -136,9 +137,7 @@ export default function MentorInterventionsPage(props: PageProps) {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading interventions...
-        </div>
+        <RadarLoader label="LOADING INTERVENTION QUEUE..." showSkeletons />
       }
     >
       <MentorInterventionsContent {...props} />

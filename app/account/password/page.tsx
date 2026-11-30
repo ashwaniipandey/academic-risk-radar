@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getRoleHomePath, requireUser } from "@/lib/permissions";
@@ -47,9 +48,10 @@ export default function AccountPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background flex items-center justify-center p-4 text-sm text-muted-foreground">
-          Loading...
-        </div>
+        <RadarLoader
+          label="PREPARING SECURITY SETTINGS..."
+          className="min-h-screen rounded-none"
+        />
       }
     >
       <AccountPasswordContent />

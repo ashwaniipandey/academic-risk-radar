@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { requireRole } from "@/lib/permissions";
 import { getAdminNavItems } from "@/lib/admin-nav";
 import { PortalShell } from "@/components/portal-shell";
@@ -31,9 +32,7 @@ export default function AdminImportPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading data import centre...
-        </div>
+        <RadarLoader label="LOADING DATA IMPORT CENTRE..." showSkeletons />
       }
     >
       <ImportPageContent />

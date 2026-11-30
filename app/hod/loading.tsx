@@ -1,5 +1,5 @@
-import { PortalSkeleton } from "@/components/portal-skeleton";
+import { RadarLoader } from "@/components/ui/radar-loader";
 
 export default function HodLoading() {
-  return <PortalSkeleton />;
+  return <RadarLoader label="LOADING DEPARTMENT OVERSIGHT..." showSkeletons />;
 }

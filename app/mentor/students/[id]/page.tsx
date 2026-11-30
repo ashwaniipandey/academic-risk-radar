@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getMentorNavItems } from "@/lib/mentor-nav";
 import {
@@ -106,9 +107,7 @@ export default function Student360Page({
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading student profile...
-        </div>
+        <RadarLoader label="SYNCHRONIZING STUDENT 360° PROFILE..." showSkeletons />
       }
     >
       <Student360Content params={params} />

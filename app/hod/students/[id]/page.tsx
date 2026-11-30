@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
 import { getHodStudentDetail } from "@/lib/hod/queries";
@@ -166,9 +167,7 @@ export default function HodStudentDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading student summary...
-        </div>
+        <RadarLoader label="SYNCHRONIZING STUDENT 360° SUMMARY..." showSkeletons />
       }
     >
       <HodStudentDetailContent params={params} />

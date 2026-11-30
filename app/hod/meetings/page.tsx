@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
 import { getStaffMeetingRequests } from "@/lib/meetings/service";
@@ -83,9 +84,7 @@ export default function HodMeetingsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading department meeting requests…
-        </div>
+        <RadarLoader label="LOADING DEPARTMENT MEETING REQUESTS..." showSkeletons />
       }
     >
       <HodMeetingsContent />

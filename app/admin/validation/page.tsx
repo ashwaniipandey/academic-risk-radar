@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
@@ -226,9 +227,7 @@ export default function AdminValidationPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading model validation...
-        </div>
+        <RadarLoader label="COMPUTING MODEL VALIDATION..." showSkeletons />
       }
     >
       <ValidationContent />

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { requireRole } from "@/lib/permissions";
 import { getStudentNavItems } from "@/lib/student-nav";
 import { getStudentViewers } from "@/lib/student/queries";
@@ -138,7 +139,7 @@ export default function StudentPrivacyPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">Loading privacy settings…</div>
+        <RadarLoader label="LOADING PRIVACY & AUDIT LOGS..." showSkeletons />
       }
     >
       <PrivacyContent />

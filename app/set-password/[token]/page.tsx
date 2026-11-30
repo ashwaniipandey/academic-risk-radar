@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { useParams } from "next/navigation";
 import { setPasswordWithTokenAction } from "@/app/set-password/[token]/actions";
 import { Button } from "@/components/ui/button";
@@ -128,9 +129,10 @@ export default function SetPasswordPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="min-h-screen bg-[#000000] flex items-center justify-center p-4 text-sm text-white/60">
-          Loading...
-        </div>
+        <RadarLoader
+          label="VERIFYING INVITE TOKEN..."
+          className="min-h-screen rounded-none"
+        />
       }
     >
       <SetPasswordForm />

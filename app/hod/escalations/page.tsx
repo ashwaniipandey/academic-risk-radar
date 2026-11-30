@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import Link from "next/link";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
@@ -165,9 +166,7 @@ export default function HodEscalationsPage({
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading escalations...
-        </div>
+        <RadarLoader label="LOADING ESCALATIONS INBOX..." showSkeletons />
       }
     >
       <EscalationsContent searchParams={searchParams} />

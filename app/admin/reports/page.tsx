@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RadarLoader } from "@/components/ui/radar-loader";
 import { requireRole } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
 import { getAdminNavItems } from "@/lib/admin-nav";
@@ -223,9 +224,7 @@ export default function AdminReportsPage({
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Loading institution reports...
-        </div>
+        <RadarLoader label="LOADING INSTITUTION REPORTS..." showSkeletons />
       }
     >
       <ReportsContent searchParams={searchParams} />
