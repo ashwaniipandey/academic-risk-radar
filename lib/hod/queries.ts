@@ -508,3 +508,80 @@ export async function getHodReportData(user: SessionUser): Promise<HodReportData
     unattendedCasesCount: unattended.cases.length,
   };
 }
+
+export async function getHodDisciplineData(user: SessionUser) {
+  const department = requireDepartment(user);
+
+  const [records, students] = await Promise.all([
+    prisma.disciplineRecord.findMany({
+      where: {
+        student: { role: "STUDENT", active: true, department },
+      },
+      orderBy: { incidentDate: "desc" },
+      select: {
+        id: true,
+        studentId: true,
+        reportedById: true,
+        category: true,
+        severity: true,
+        status: true,
+        title: true,
+        description: true,
+        actionTaken: true,
+        incidentDate: true,
+        createdAt: true,
+        student: {
+          select: {
+            id: true,
+            name: true,
+            department: true,
+            studentProfile: { select: { regNo: true, section: true } },
+          },
+        },
+        reportedBy: {
+          select: { id: true, name: true, role: true },
+        },
+      },
+    }),
+    prisma.user.findMany({
+      where: { role: "STUDENT", active: true, department },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        department: true,
+        studentProfile: { select: { regNo: true, section: true } },
+      },
+    }),
+  ]);
+
+  return {
+    department,
+    records: records.map((r) => ({
+      id: r.id,
+      studentId: r.studentId,
+      studentName: r.student.name,
+      studentDepartment: r.student.department,
+      studentRegNo: r.student.studentProfile?.regNo ?? null,
+      studentSection: r.student.studentProfile?.section ?? null,
+      reportedById: r.reportedById,
+      reportedByName: r.reportedBy.name,
+      reportedByRole: r.reportedBy.role,
+      category: r.category,
+      severity: r.severity,
+      status: r.status,
+      title: r.title,
+      description: r.description,
+      actionTaken: r.actionTaken,
+      incidentDate: r.incidentDate.toISOString(),
+      createdAt: r.createdAt.toISOString(),
+    })),
+    students: students.map((s) => ({
+      id: s.id,
+      name: s.name,
+      department: s.department,
+      regNo: s.studentProfile?.regNo ?? null,
+      section: s.studentProfile?.section ?? null,
+    })),
+  };
+}

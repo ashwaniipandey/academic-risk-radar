@@ -14,6 +14,7 @@ import {
   fetchUsers,
   fetchActiveMentors,
   fetchUnassignedStudentsCount,
+  fetchSubjects,
 } from "@/app/admin/users/actions";
 import { UsersFilter } from "@/app/admin/users/users-filter";
 import { UsersTable } from "@/app/admin/users/users-table";
@@ -42,10 +43,11 @@ async function UsersPageContent({ searchParams }: PageProps) {
   const status = (sp.status ?? "") as "active" | "inactive" | "";
   const tab = sp.tab ?? "users";
 
-  const [{ users, total }, mentors, unassignedCount] = await Promise.all([
+  const [{ users, total }, mentors, unassignedCount, subjects] = await Promise.all([
     fetchUsers({ search, role, status, page }),
     fetchActiveMentors(),
     fetchUnassignedStudentsCount(),
+    fetchSubjects(),
   ]);
 
   const students = users.filter((u) => u.role === "STUDENT");
@@ -66,7 +68,7 @@ async function UsersPageContent({ searchParams }: PageProps) {
                 Manage portal users, roles, departments, and mentor assignments.
               </CardDescription>
             </div>
-            <CreateUserDialog mentors={mentors} />
+            <CreateUserDialog mentors={mentors} subjects={subjects} />
           </CardHeader>
           <CardContent className="space-y-4">
             <Suspense>
@@ -75,6 +77,7 @@ async function UsersPageContent({ searchParams }: PageProps) {
             <UsersTable
               users={users}
               mentors={mentors}
+              subjects={subjects}
               currentAdminId={session?.user?.id ?? ""}
               total={total}
               page={page}

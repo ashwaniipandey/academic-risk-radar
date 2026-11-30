@@ -10,8 +10,54 @@ datasource db {
 enum Role {
   STUDENT
   MENTOR
+  TEACHER
   HOD
   ADMIN
+}
+
+enum ResidenceType {
+  HOSTELLER
+  DAY_SCHOLAR
+}
+
+enum DisciplineCategory {
+  UMC
+  DISCIPLINE
+  ATTENDANCE_WARNING
+  MISCONDUCT
+}
+
+enum DisciplineSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum DisciplineStatus {
+  ACTIVE
+  UNDER_REVIEW
+  RESOLVED
+}
+
+enum MeetingRequestStatus {
+  PENDING
+  APPROVED
+  RESCHEDULED
+  DECLINED
+  COMPLETED
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum NoteVisibility {
+  FACULTY_ONLY
+  MENTOR_AND_HOD
+  SHARED_WITH_STUDENT
 }
 
 enum DataSource {
@@ -69,6 +115,17 @@ model User {
   deletionRequests     DeletionRequest[] @relation("DeletionStudent")
   decidedDeletions     DeletionRequest[] @relation("DeletionDecider")
   studentOutcomes      StudentOutcome[]
+  studentProfile       StudentProfile?
+  semesterResults      SemesterResult[]
+  teacherSubjects      TeacherSubject[]
+  disciplineRecords    DisciplineRecord[] @relation("DisciplineStudent")
+  reportedDiscipline   DisciplineRecord[] @relation("DisciplineReporter")
+  sentMeetingRequests  MeetingRequest[]   @relation("MeetingStudent")
+  targetMeetingReqs    MeetingRequest[]   @relation("MeetingTarget")
+  assignedTasks        StudentTask[]      @relation("TaskStudent")
+  createdTasks         StudentTask[]      @relation("TaskAssigner")
+  studentNotes         FacultyNote[]      @relation("NoteStudent")
+  authoredNotes        FacultyNote[]      @relation("NoteAuthor")
 
   @@index([role])
   @@index([department])
@@ -82,8 +139,11 @@ model Subject {
   department String
   source     DataSource
 
-  enrollments     Enrollment[]
-  academicRecords AcademicRecord[]
+  enrollments        Enrollment[]
+  academicRecords    AcademicRecord[]
+  teacherAssignments TeacherSubject[]
+  studentTasks       StudentTask[]
+  facultyNotes       FacultyNote[]
 
   @@index([department])
 }
@@ -108,7 +168,11 @@ model AcademicRecord {
   subjectId            String
   period               String
   attendancePct        Float
+  lecturesHeld         Int?
+  lecturesAttended     Int?
   internalMarks        Float
+  maxMarks             Float?     @default(100)
+  grade                String?
   assignmentsSubmitted Int
   assignmentsTotal     Int
   source               DataSource
@@ -359,4 +423,139 @@ model RateLimit {
   updatedAt   DateTime  @updatedAt
 
   @@index([lockedUntil])
+}
+
+model StudentProfile {
+  id              String        @id @default(cuid())
+  studentId       String        @unique
+  regNo           String?       @unique
+  section         String?
+  batch           String?
+  currentSemester String?
+  cgpa            Float?
+  residenceType   ResidenceType @default(DAY_SCHOLAR)
+  hostelName      String?
+  roomNumber      String?
+  phone           String?
+  guardianName    String?
+  guardianPhone   String?
+  updatedAt       DateTime      @updatedAt
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model SemesterResult {
+  id            String     @id @default(cuid())
+  studentId     String
+  semester      String
+  tgpa          Float
+  creditsEarned Int?
+  backlogs      Int        @default(0)
+  source        DataSource @default(DEMO)
+  createdAt     DateTime   @default(now())
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, semester])
+  @@index([studentId])
+}
+
+model TeacherSubject {
+  id        String   @id @default(cuid())
+  teacherId String
+  subjectId String
+  semester  String?
+  section   String?
+  createdAt DateTime @default(now())
+
+  teacher User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, subjectId])
+  @@index([teacherId])
+  @@index([subjectId])
+}
+
+model DisciplineRecord {
+  id           String             @id @default(cuid())
+  studentId    String
+  reportedById String
+  category     DisciplineCategory
+  severity     DisciplineSeverity @default(MEDIUM)
+  title        String
+  description  String
+  actionTaken  String?
+  status       DisciplineStatus   @default(ACTIVE)
+  incidentDate DateTime           @default(now())
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  student    User @relation("DisciplineStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  reportedBy User @relation("DisciplineReporter", fields: [reportedById], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([reportedById])
+  @@index([status])
+}
+
+model MeetingRequest {
+  id            String               @id @default(cuid())
+  studentId     String
+  targetUserId  String
+  targetRole    Role
+  topic         String
+  message       String
+  preferredDate DateTime?
+  status        MeetingRequestStatus @default(PENDING)
+  scheduledDate DateTime?
+  venueOrLink   String?
+  responseNote  String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  student    User @relation("MeetingStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  targetUser User @relation("MeetingTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([targetUserId, status])
+}
+
+model StudentTask {
+  id           String     @id @default(cuid())
+  studentId    String
+  assignedById String
+  subjectId    String?
+  title        String
+  description  String?
+  dueDate      DateTime
+  status       TaskStatus @default(PENDING)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  student    User     @relation("TaskStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  assignedBy User     @relation("TaskAssigner", fields: [assignedById], references: [id], onDelete: Cascade)
+  subject    Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, status])
+  @@index([assignedById])
+  @@index([subjectId])
+}
+
+model FacultyNote {
+  id         String         @id @default(cuid())
+  studentId  String
+  authorId   String
+  subjectId  String?
+  visibility NoteVisibility @default(MENTOR_AND_HOD)
+  title      String
+  content    String
+  createdAt  DateTime       @default(now())
+
+  student User     @relation("NoteStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  author  User     @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, createdAt])
+  @@index([authorId])
+  @@index([subjectId])
 }

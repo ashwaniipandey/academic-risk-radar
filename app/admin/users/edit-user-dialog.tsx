@@ -10,6 +10,7 @@ import {
   editUserAction,
   resetPasswordAction,
   toggleUserActiveAction,
+  type SubjectOption,
   type UserRow,
 } from "@/app/admin/users/actions";
 import type { Role } from "@prisma/client";
@@ -23,12 +24,13 @@ interface Mentor {
 interface EditUserDialogProps {
   user: UserRow;
   mentors: Mentor[];
+  subjects?: SubjectOption[];
   currentAdminId: string;
   open: boolean;
   onClose: () => void;
 }
 
-const ROLES: Role[] = ["STUDENT", "MENTOR", "HOD", "ADMIN"];
+const ROLES: Role[] = ["STUDENT", "MENTOR", "TEACHER", "HOD", "ADMIN"];
 
 function NativeSelect({
   id,
@@ -70,6 +72,7 @@ const POPUP_CLS =
 export function EditUserDialog({
   user,
   mentors,
+  subjects = [],
   currentAdminId,
   open,
   onClose,
@@ -79,9 +82,12 @@ export function EditUserDialog({
   const [tempPassword, setTempPassword] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [role, setRole] = React.useState<Role>(user.role);
+  const [selectedSubjectIds, setSelectedSubjectIds] = React.useState<string[]>(
+    user.teacherSubjectIds ?? []
+  );
 
   const isSelf = currentAdminId === user.id;
-  const needsDept = ["STUDENT", "MENTOR", "HOD"].includes(role);
+  const needsDept = ["STUDENT", "MENTOR", "TEACHER", "HOD"].includes(role);
   const needsMentor = role === "STUDENT";
 
   const resetState = React.useCallback(() => {
@@ -90,7 +96,8 @@ export function EditUserDialog({
     setLoading(false);
     setPendingAction(null);
     setRole(user.role);
-  }, [user.role]);
+    setSelectedSubjectIds(user.teacherSubjectIds ?? []);
+  }, [user.role, user.teacherSubjectIds]);
 
   const handleClose = React.useCallback(() => {
     resetState();
@@ -113,6 +120,7 @@ export function EditUserDialog({
       role,
       department: fd.get("department") || undefined,
       mentorId: fd.get("mentorId") || undefined,
+      subjectIds: role === "TEACHER" ? selectedSubjectIds : undefined,
     });
     setLoading(false);
     if (!result.ok) { setError(result.error); return; }
@@ -217,6 +225,36 @@ export function EditUserDialog({
                     </option>
                   ))}
                 </NativeSelect>
+              </div>
+            )}
+
+            {role === "TEACHER" && (
+              <div className="space-y-1.5">
+                <Label>Assigned Subjects</Label>
+                {subjects.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No subjects imported yet.</p>
+                ) : (
+                  <div className="max-h-36 overflow-y-auto rounded-xl border border-white/10 bg-[#09090B] p-2 space-y-1">
+                    {subjects.map((sub) => {
+                      const checked = selectedSubjectIds.includes(sub.id);
+                      return (
+                        <label key={sub.id} className="flex items-center gap-2 text-xs py-1 px-1.5 rounded hover:bg-white/5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setSelectedSubjectIds((prev) =>
+                                checked ? prev.filter((id) => id !== sub.id) : [...prev, sub.id]
+                              )
+                            }
+                          />
+                          <span className="font-mono text-[#86EFAC]">{sub.code}</span>
+                          <span className="truncate">{sub.name}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 

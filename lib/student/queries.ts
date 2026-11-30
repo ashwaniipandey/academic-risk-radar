@@ -22,7 +22,11 @@ export interface StudentSubjectRecord {
   subjectName: string;
   period: string;
   attendancePct: number;
+  lecturesHeld?: number | null;
+  lecturesAttended?: number | null;
   internalMarks: number;
+  maxMarks?: number | null;
+  grade?: string | null;
   assignmentsSubmitted: number;
   assignmentsTotal: number;
 }
@@ -73,7 +77,11 @@ export async function getStudentHomeData(studentId: string) {
           subjectId: true,
           period: true,
           attendancePct: true,
+          lecturesHeld: true,
+          lecturesAttended: true,
           internalMarks: true,
+          maxMarks: true,
+          grade: true,
           assignmentsSubmitted: true,
           assignmentsTotal: true,
           subject: { select: { code: true, name: true } },
@@ -118,7 +126,11 @@ export async function getStudentHomeData(studentId: string) {
     subjectName: r.subject.name,
     period: r.period,
     attendancePct: r.attendancePct,
+    lecturesHeld: r.lecturesHeld,
+    lecturesAttended: r.lecturesAttended,
     internalMarks: r.internalMarks,
+    maxMarks: r.maxMarks,
+    grade: r.grade,
     assignmentsSubmitted: r.assignmentsSubmitted,
     assignmentsTotal: r.assignmentsTotal,
   }));
@@ -260,7 +272,14 @@ export async function getStudentViewers(studentId: string): Promise<StudentViewe
     where: {
       entity: "User",
       entityId: studentId,
-      action: { in: ["STUDENT_360_VIEWED", "STUDENT_DATA_EXPORT"] },
+      action: {
+        in: [
+          "STUDENT_360_VIEWED",
+          "STUDENT_PROFILE_VIEW",
+          "STUDENT_DATA_EXPORT",
+          "STUDENT_REPORT_DOWNLOAD",
+        ],
+      },
     },
     orderBy: { createdAt: "desc" },
     take: 50,
@@ -290,7 +309,11 @@ export async function getStudentSubjectRecords(studentId: string) {
       subjectId: true,
       period: true,
       attendancePct: true,
+      lecturesHeld: true,
+      lecturesAttended: true,
       internalMarks: true,
+      maxMarks: true,
+      grade: true,
       assignmentsSubmitted: true,
       assignmentsTotal: true,
       subject: { select: { code: true, name: true } },
@@ -330,4 +353,93 @@ export async function getStudentAllActionItems(studentId: string) {
   });
 
   return interventions;
+}
+
+export interface StudentAssignedTaskItem {
+  id: string;
+  title: string;
+  description: string | null;
+  dueDate: string;
+  status: "PENDING" | "IN_PROGRESS" | "COMPLETED";
+  subjectCode: string | null;
+  subjectName: string | null;
+  assignedByName: string;
+  assignedByRole: string;
+}
+
+export interface StudentSharedNoteItem {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: string;
+  subjectCode: string | null;
+  subjectName: string | null;
+  authorName: string;
+  authorRole: string;
+}
+
+/**
+ * Assigned StudentTasks and FacultyNotes explicitly shared with this student.
+ * Strictly filters FacultyNote to visibility === "SHARED_WITH_STUDENT".
+ */
+export async function getStudentTasksAndSharedNotes(studentId: string): Promise<{
+  tasks: StudentAssignedTaskItem[];
+  sharedNotes: StudentSharedNoteItem[];
+}> {
+  const [tasks, notes] = await Promise.all([
+    prisma.studentTask.findMany({
+      where: { studentId },
+      orderBy: [{ status: "asc" }, { dueDate: "asc" }],
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        dueDate: true,
+        status: true,
+        subject: { select: { code: true, name: true } },
+        assignedBy: { select: { name: true, role: true } },
+      },
+    }),
+    prisma.facultyNote.findMany({
+      where: { studentId, visibility: "SHARED_WITH_STUDENT" },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        content: true,
+        visibility: true,
+        createdAt: true,
+        subject: { select: { code: true, name: true } },
+        author: { select: { name: true, role: true } },
+      },
+    }),
+  ]);
+
+  const sharedNotes = notes
+    .filter((n) => n.visibility === "SHARED_WITH_STUDENT")
+    .map((n) => ({
+      id: n.id,
+      title: n.title,
+      content: n.content,
+      createdAt: n.createdAt.toISOString(),
+      subjectCode: n.subject?.code ?? null,
+      subjectName: n.subject?.name ?? null,
+      authorName: n.author.name,
+      authorRole: n.author.role,
+    }));
+
+  return {
+    tasks: tasks.map((t) => ({
+      id: t.id,
+      title: t.title,
+      description: t.description,
+      dueDate: t.dueDate.toISOString(),
+      status: t.status,
+      subjectCode: t.subject?.code ?? null,
+      subjectName: t.subject?.name ?? null,
+      assignedByName: t.assignedBy.name,
+      assignedByRole: t.assignedBy.role,
+    })),
+    sharedNotes,
+  };
 }

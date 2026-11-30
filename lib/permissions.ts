@@ -27,6 +27,8 @@ export function getRoleHomePath(role: Role): string {
       return "/student";
     case "MENTOR":
       return "/mentor";
+    case "TEACHER":
+      return "/teacher";
     case "HOD":
       return "/hod";
     case "ADMIN":
@@ -79,6 +81,20 @@ export async function canViewStudent(
 
   if (user.role === "MENTOR") {
     return student.mentorId === user.id;
+  }
+
+  if (user.role === "TEACHER") {
+    if (user.department && student.department === user.department) {
+      return true;
+    }
+    const enrolled = await prisma.enrollment.findFirst({
+      where: {
+        studentId,
+        subject: { teacherAssignments: { some: { teacherId: user.id } } },
+      },
+      select: { id: true },
+    });
+    return Boolean(enrolled);
   }
 
   if (user.role === "HOD") {

@@ -55,6 +55,7 @@ const ICONS: Record<NavIconName, React.ComponentType<{ className?: string }>> = 
 const ROLE_BADGE_CLASS: Record<Role, string> = {
   STUDENT: "bg-[#ECF59B] text-[#09090B]",
   MENTOR: "bg-[#C8B6FF] text-[#09090B]",
+  TEACHER: "bg-[#86EFAC] text-[#09090B]",
   HOD: "bg-[#FDE68A] text-[#09090B]",
   ADMIN: "bg-[#FFD6EE] text-[#09090B]",
 };

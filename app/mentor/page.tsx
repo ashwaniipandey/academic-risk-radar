@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/permissions";
 import { getMentorNavItems } from "@/lib/mentor-nav";
 import { getMentorTodayData } from "@/lib/mentor/queries";
+import { prisma } from "@/lib/prisma";
 import { PortalShell } from "@/components/portal-shell";
 import { RiskBadge } from "@/components/risk-badge";
 import { MarkAlertReadButton } from "@/app/mentor/mark-alert-read-button";
@@ -17,7 +18,20 @@ import {
 
 async function MentorTodayContent() {
   const user = await requireRole("MENTOR");
-  const data = await getMentorTodayData(user.id);
+  const [data, pendingRequests] = await Promise.all([
+    getMentorTodayData(user.id),
+    prisma.meetingRequest.findMany({
+      where: { targetUserId: user.id, targetRole: "MENTOR", status: "PENDING" },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+      select: {
+        id: true,
+        topic: true,
+        createdAt: true,
+        student: { select: { id: true, name: true } },
+      },
+    }),
+  ]);
 
   return (
     <PortalShell
@@ -236,6 +250,57 @@ async function MentorTodayContent() {
             </CardContent>
           </Card>
         </div>
+
+        <Card className="border-white/10 bg-[#111116] shadow-none">
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-base text-white">
+                Pending Meeting Requests
+              </CardTitle>
+              <CardDescription className="text-white/55">
+                Student meeting requests awaiting your schedule confirmation.
+              </CardDescription>
+            </div>
+            <Link
+              href="/mentor/meetings"
+              className="rounded-lg border border-[#ECF59B]/40 bg-[#ECF59B]/10 px-3 py-1.5 text-xs font-semibold text-[#ECF59B] hover:bg-[#ECF59B]/20 transition-colors"
+            >
+              Open Inbox ({pendingRequests.length})
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {pendingRequests.length === 0 ? (
+              <p className="py-5 text-center text-sm text-white/50">
+                No pending meeting requests right now.
+              </p>
+            ) : (
+              <ul className="divide-y divide-white/10">
+                {pendingRequests.map((req) => (
+                  <li
+                    key={req.id}
+                    className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                  >
+                    <div>
+                      <Link
+                        href={`/mentor/students/${req.student.id}`}
+                        className="font-medium text-white hover:text-[#ECF59B]"
+                      >
+                        {req.student.name}
+                      </Link>
+                      <p className="text-xs text-white/55">{req.topic}</p>
+                    </div>
+                    <Link
+                      href="/mentor/meetings"
+                      className="text-xs font-medium text-[#ECF59B] hover:underline"
+                    >
+                      Review &rarr;
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </PortalShell>
   );

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
 import { getHodOverviewData } from "@/lib/hod/queries";
+import { prisma } from "@/lib/prisma";
 import { PortalShell } from "@/components/portal-shell";
 import {
   MonthlyHighTrendChart,
@@ -75,6 +76,30 @@ async function HodOverviewContent() {
 
   const { current, delta } = data.monthOverMonth;
 
+  const [pendingMeetingRequests, activeDisciplineCount] = await Promise.all([
+    prisma.meetingRequest.findMany({
+      where: {
+        targetUserId: user.id,
+        targetRole: "HOD",
+        status: "PENDING",
+        student: { department: data.department },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+      select: {
+        id: true,
+        topic: true,
+        student: { select: { id: true, name: true } },
+      },
+    }),
+    prisma.disciplineRecord.count({
+      where: {
+        status: { in: ["ACTIVE", "UNDER_REVIEW"] },
+        student: { role: "STUDENT", active: true, department: data.department },
+      },
+    }),
+  ]);
+
   return (
     <PortalShell
       userName={user.name ?? "HOD"}
@@ -84,7 +109,7 @@ async function HodOverviewContent() {
     >
       <div className="space-y-6">
         {/* Stat cards */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <Card className="card-raised">
             <CardHeader className="pb-2">
               <CardDescription>Total Students</CardDescription>
@@ -130,6 +155,23 @@ async function HodOverviewContent() {
               <DeltaIndicator delta={delta.low} inverseGood={false} />
             </CardContent>
           </Card>
+
+          <Link
+            href="/hod/discipline"
+            className="block rounded-xl focus:outline-none focus:ring-2 focus:ring-[#ECF59B]/50"
+          >
+            <Card className="card-raised h-full border-white/10 transition-colors hover:border-[#ECF59B]/50">
+              <CardHeader className="pb-2">
+                <CardDescription>Active UMC / Discipline</CardDescription>
+                <CardTitle className="text-2xl text-[#ECF59B]">
+                  {activeDisciplineCount}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-white/60">
+                Review department cases &rarr;
+              </CardContent>
+            </Card>
+          </Link>
         </div>
 
         {/* Charts */}
@@ -200,6 +242,58 @@ async function HodOverviewContent() {
             </p>
           </Link>
         </div>
+
+        {/* Pending Meeting Requests */}
+        <Card className="border-white/10 bg-[#111116]">
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-base text-white">
+                Pending Meeting Requests
+              </CardTitle>
+              <CardDescription className="text-white/55">
+                Students in {data.department} requesting a meeting with you.
+              </CardDescription>
+            </div>
+            <Link
+              href="/hod/meetings"
+              className="rounded-lg border border-[#ECF59B]/40 bg-[#ECF59B]/10 px-3 py-1.5 text-xs font-semibold text-[#ECF59B] hover:bg-[#ECF59B]/20 transition-colors"
+            >
+              Open Inbox ({pendingMeetingRequests.length})
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {pendingMeetingRequests.length === 0 ? (
+              <p className="py-5 text-center text-sm text-white/50">
+                No pending student meeting requests for {data.department}.
+              </p>
+            ) : (
+              <ul className="divide-y divide-white/10">
+                {pendingMeetingRequests.map((req) => (
+                  <li
+                    key={req.id}
+                    className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                  >
+                    <div>
+                      <Link
+                        href={`/hod/students/${req.student.id}`}
+                        className="font-medium text-white hover:text-[#ECF59B]"
+                      >
+                        {req.student.name}
+                      </Link>
+                      <p className="text-xs text-white/55">{req.topic}</p>
+                    </div>
+                    <Link
+                      href="/hod/meetings"
+                      className="text-xs font-medium text-[#ECF59B] hover:underline"
+                    >
+                      Schedule &rarr;
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </PortalShell>
   );

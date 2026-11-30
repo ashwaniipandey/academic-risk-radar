@@ -1,11 +1,13 @@
 import type {
   InterventionOutcome,
   InterventionStatus,
+  ResidenceType,
   RiskLevel,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { assertCanViewStudent, type SessionUser } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
+import { computeOverallAttendance } from "@/lib/attendance";
 import {
   hasNoRecentContact,
   isFollowUpOverdue,
@@ -170,6 +172,16 @@ export interface MentorQueueRow {
   email: string;
   department: string | null;
   semester: string | null;
+  regNo: string | null;
+  cgpa: number | null;
+  residenceType: ResidenceType;
+  hostelName: string | null;
+  overallAttendancePct: number | null;
+  attendanceExact: boolean;
+  totalLecturesAttended: number;
+  totalLecturesHeld: number;
+  activeDisciplineCount: number;
+  activeUmcCount: number;
   score: number | null;
   level: RiskLevel | null;
   topReason: string;
@@ -198,6 +210,11 @@ export async function getMentorStudentsQueue(params: {
             OR: [
               { name: { contains: search, mode: "insensitive" } },
               { email: { contains: search, mode: "insensitive" } },
+              {
+                studentProfile: {
+                  is: { regNo: { contains: search, mode: "insensitive" } },
+                },
+              },
             ],
           }
         : {}),
@@ -207,6 +224,27 @@ export async function getMentorStudentsQueue(params: {
       name: true,
       email: true,
       department: true,
+      studentProfile: {
+        select: {
+          regNo: true,
+          cgpa: true,
+          residenceType: true,
+          hostelName: true,
+        },
+      },
+      academicRecords: {
+        select: {
+          subjectId: true,
+          period: true,
+          lecturesHeld: true,
+          lecturesAttended: true,
+          attendancePct: true,
+        },
+      },
+      disciplineRecords: {
+        where: { status: { in: ["ACTIVE", "UNDER_REVIEW"] } },
+        select: { category: true },
+      },
       enrollments: {
         orderBy: { semester: "desc" },
         take: 1,
@@ -231,6 +269,10 @@ export async function getMentorStudentsQueue(params: {
       ? (latest.reasons as string[])
       : [];
     const lastContact = s.studentInterventions[0]?.meetingDate ?? null;
+    const attendance = computeOverallAttendance(s.academicRecords);
+    const activeUmcCount = s.disciplineRecords.filter(
+      (d) => d.category === "UMC"
+    ).length;
 
     return {
       id: s.id,
@@ -238,6 +280,17 @@ export async function getMentorStudentsQueue(params: {
       email: s.email,
       department: s.department,
       semester: s.enrollments[0]?.semester ?? null,
+      regNo: s.studentProfile?.regNo ?? null,
+      cgpa: s.studentProfile?.cgpa ?? null,
+      residenceType: s.studentProfile?.residenceType ?? "DAY_SCHOLAR",
+      hostelName: s.studentProfile?.hostelName ?? null,
+      overallAttendancePct:
+        attendance.totalSubjects > 0 ? attendance.overallAttendancePct : null,
+      attendanceExact: attendance.isExact,
+      totalLecturesAttended: attendance.totalLecturesAttended,
+      totalLecturesHeld: attendance.totalLecturesHeld,
+      activeDisciplineCount: s.disciplineRecords.length,
+      activeUmcCount,
       score: latest?.score ?? null,
       level: latest?.level ?? null,
       topReason: reasons[0] ?? "No risk score yet",

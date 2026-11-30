@@ -17,13 +17,14 @@ const CreateUserSchema = z
   .object({
     name: z.string().min(1, "Name is required"),
     email: z.string().email("Invalid email"),
-    role: z.enum(["STUDENT", "MENTOR", "HOD", "ADMIN"]),
+    role: z.enum(["STUDENT", "MENTOR", "TEACHER", "HOD", "ADMIN"]),
     department: z.string().optional(),
     source: z.enum(["DEMO", "UCI", "LPU"]).default("DEMO"),
     mentorId: z.string().optional(),
+    subjectIds: z.array(z.string().min(1)).optional(),
   })
   .superRefine((val, ctx) => {
-    if (["STUDENT", "MENTOR", "HOD"].includes(val.role) && !val.department) {
+    if (["STUDENT", "MENTOR", "TEACHER", "HOD"].includes(val.role) && !val.department) {
       ctx.addIssue({
         code: "custom",
         path: ["department"],
@@ -43,12 +44,13 @@ const EditUserSchema = z
   .object({
     id: z.string().min(1),
     name: z.string().min(1, "Name is required"),
-    role: z.enum(["STUDENT", "MENTOR", "HOD", "ADMIN"]),
+    role: z.enum(["STUDENT", "MENTOR", "TEACHER", "HOD", "ADMIN"]),
     department: z.string().optional(),
     mentorId: z.string().optional(),
+    subjectIds: z.array(z.string().min(1)).optional(),
   })
   .superRefine((val, ctx) => {
-    if (["STUDENT", "MENTOR", "HOD"].includes(val.role) && !val.department) {
+    if (["STUDENT", "MENTOR", "TEACHER", "HOD"].includes(val.role) && !val.department) {
       ctx.addIssue({
         code: "custom",
         path: ["department"],
@@ -120,6 +122,16 @@ export async function createUserAction(
     select: { id: true, email: true, role: true },
   });
 
+  if (data.role === "TEACHER" && data.subjectIds && data.subjectIds.length > 0) {
+    await prisma.teacherSubject.createMany({
+      data: data.subjectIds.map((subjectId) => ({
+        teacherId: user.id,
+        subjectId,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
   await logAudit({
     actorId: actor.id,
     action: "USER_CREATED",
@@ -168,6 +180,19 @@ export async function editUserAction(
       mentorId: data.mentorId ?? null,
     },
   });
+
+  if (data.role === "TEACHER" && Array.isArray(data.subjectIds)) {
+    await prisma.teacherSubject.deleteMany({ where: { teacherId: data.id } });
+    if (data.subjectIds.length > 0) {
+      await prisma.teacherSubject.createMany({
+        data: data.subjectIds.map((subjectId) => ({
+          teacherId: data.id,
+          subjectId,
+        })),
+        skipDuplicates: true,
+      });
+    }
+  }
 
   await logAudit({
     actorId: actor.id,
@@ -360,6 +385,13 @@ export async function sendUserInviteAction(
 
 // ─── Queries (used server-side) ───────────────────────────────────────────────
 
+export type SubjectOption = {
+  id: string;
+  code: string;
+  name: string;
+  department: string;
+};
+
 export type UserRow = {
   id: string;
   name: string;
@@ -369,6 +401,7 @@ export type UserRow = {
   active: boolean;
   source: DataSource;
   mentor: { id: string; name: string } | null;
+  teacherSubjectIds?: string[];
 };
 
 export async function fetchUsers(params: {
@@ -416,12 +449,33 @@ export async function fetchUsers(params: {
         active: true,
         source: true,
         mentor: { select: { id: true, name: true } },
+        teacherSubjects: { select: { subjectId: true } },
       },
     }),
     prisma.user.count({ where }),
   ]);
 
-  return { users: users as UserRow[], total };
+  const mapped: UserRow[] = users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: u.role,
+    department: u.department,
+    active: u.active,
+    source: u.source,
+    mentor: u.mentor,
+    teacherSubjectIds: u.teacherSubjects.map((ts) => ts.subjectId),
+  }));
+
+  return { users: mapped, total };
+}
+
+export async function fetchSubjects(): Promise<SubjectOption[]> {
+  await requireRole("ADMIN");
+  return prisma.subject.findMany({
+    select: { id: true, code: true, name: true, department: true },
+    orderBy: [{ department: "asc" }, { code: "asc" }],
+  });
 }
 
 export async function fetchActiveMentors(): Promise<

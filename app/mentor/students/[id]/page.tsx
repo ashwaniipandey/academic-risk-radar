@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getMentorNavItems } from "@/lib/mentor-nav";
@@ -7,36 +6,11 @@ import {
   getMentorUnreadAlerts,
   getStudent360Data,
 } from "@/lib/mentor/queries";
+import { getStudentFullProfile } from "@/lib/students/full-profile";
 import { PortalShell } from "@/components/portal-shell";
-import { RiskBadge } from "@/components/risk-badge";
-import { RiskTrendChart } from "@/app/mentor/students/[id]/risk-trend-chart";
+import { StudentFullProfile } from "@/components/student-360/student-full-profile";
 import { InterventionsPanel } from "@/app/mentor/students/[id]/interventions-panel";
-import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-
-function heatmapCellClass(attendancePct: number, internalMarks: number): string {
-  if (attendancePct < 60 || internalMarks < 40) {
-    return "bg-rose-500/15 text-rose-300 border-rose-400/30";
-  }
-  if (attendancePct < 75 || internalMarks < 60) {
-    return "bg-amber-400/15 text-amber-300 border-amber-400/30";
-  }
-  return "bg-emerald-500/15 text-emerald-300 border-emerald-400/30";
-}
+import { MentorUmsPanel } from "@/app/mentor/students/[id]/mentor-ums-panel";
 
 async function Student360Content({
   params,
@@ -45,9 +19,13 @@ async function Student360Content({
 }) {
   const [{ id }, user] = await Promise.all([params, requireRole("MENTOR")]);
 
+  let profile;
   let student;
   try {
-    student = await getStudent360Data(user, id);
+    [profile, student] = await Promise.all([
+      getStudentFullProfile(user, id),
+      getStudent360Data(user, id),
+    ]);
   } catch (err) {
     if (err instanceof PermissionError && err.status === 403) {
       redirect("/403");
@@ -55,63 +33,9 @@ async function Student360Content({
     throw err;
   }
 
-  if (!student) notFound();
+  if (!profile || !student) notFound();
 
   const alerts = await getMentorUnreadAlerts(user.id);
-
-  const latestRisk =
-    student.riskScores.length > 0
-      ? student.riskScores[student.riskScores.length - 1]
-      : null;
-
-  const latestReasons = Array.isArray(latestRisk?.reasons)
-    ? (latestRisk.reasons as string[])
-    : [];
-
-  const trendData = student.riskScores.map((rs) => ({
-    date: rs.createdAt.toISOString().slice(0, 10),
-    score: rs.score,
-  }));
-
-  const periods = [
-    ...new Set(student.academicRecords.map((r) => r.period)),
-  ].sort();
-
-  const subjectsMap = new Map<
-    string,
-    {
-      code: string;
-      name: string;
-      byPeriod: Map<
-        string,
-        {
-          attendancePct: number;
-          internalMarks: number;
-          assignmentsSubmitted: number;
-          assignmentsTotal: number;
-        }
-      >;
-    }
-  >();
-
-  for (const r of student.academicRecords) {
-    if (!subjectsMap.has(r.subject.id)) {
-      subjectsMap.set(r.subject.id, {
-        code: r.subject.code,
-        name: r.subject.name,
-        byPeriod: new Map(),
-      });
-    }
-    subjectsMap.get(r.subject.id)!.byPeriod.set(r.period, {
-      attendancePct: r.attendancePct,
-      internalMarks: r.internalMarks,
-      assignmentsSubmitted: r.assignmentsSubmitted,
-      assignmentsTotal: r.assignmentsTotal,
-    });
-  }
-
-  const subjects = [...subjectsMap.values()];
-  const latestPeriod = periods[periods.length - 1];
 
   return (
     <PortalShell
@@ -121,224 +45,55 @@ async function Student360Content({
       title="Student 360"
       alerts={alerts}
     >
-      <div className="space-y-6">
-        <Card className="shadow-none">
-          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1">
-              <CardTitle className="text-lg">{student.name}</CardTitle>
-              <CardDescription>
-                {student.email} · {student.department ?? "No department"} ·
-                Semester: {student.enrollments[0]?.semester ?? "—"} · Source:{" "}
-                {student.source}
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-3">
-              {latestRisk ? (
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-sm font-semibold">
-                    {latestRisk.score}
-                  </span>
-                  <RiskBadge level={latestRisk.level} />
-                </div>
-              ) : (
-                <span className="text-xs text-muted-foreground">Unscored</span>
-              )}
-              <Link
-                href="/mentor/students"
-                className={buttonVariants({ variant: "outline", size: "sm" })}
-              >
-                Back to Queue
-              </Link>
-            </div>
-          </CardHeader>
-        </Card>
-
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="shadow-none lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-base">Risk Score Trend</CardTitle>
-              <CardDescription>
-                Historical risk score over recalculation runs.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RiskTrendChart data={trendData} />
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-none">
-            <CardHeader>
-              <CardTitle className="text-base">Latest Risk Reasons</CardTitle>
-              <CardDescription>
-                Rule-based factors ordered by impact.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {latestReasons.length === 0 ? (
-                <p className="py-8 text-center text-sm text-muted-foreground">
-                  No risk reasons recorded yet.
-                </p>
-              ) : (
-                <ul className="list-disc pl-4 space-y-2 text-sm">
-                  {latestReasons.map((reason, idx) => (
-                    <li key={idx}>{reason}</li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-base">
-              Subject &times; Period Heatmap
-            </CardTitle>
-            <CardDescription>
-              Attendance % and internal marks per period (green = on track,
-              amber = watch, red = critical).
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {subjects.length === 0 || periods.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                No academic records imported for this student.
-              </p>
-            ) : (
-              <div className="rounded-md border border-border overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead>Subject</TableHead>
-                      {periods.map((p) => (
-                        <TableHead key={p} className="text-center">
-                          {p}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {subjects.map((sub) => (
-                      <TableRow key={sub.code}>
-                        <TableCell className="font-medium">
-                          {sub.code} · {sub.name}
-                        </TableCell>
-                        {periods.map((p) => {
-                          const cell = sub.byPeriod.get(p);
-                          if (!cell) {
-                            return (
-                              <TableCell
-                                key={p}
-                                className="text-center text-xs text-muted-foreground"
-                              >
-                                —
-                              </TableCell>
-                            );
-                          }
-                          return (
-                            <TableCell key={p} className="p-1.5">
-                              <div
-                                className={`rounded border px-2 py-1 text-center text-xs font-mono ${heatmapCellClass(
-                                  cell.attendancePct,
-                                  cell.internalMarks
-                                )}`}
-                              >
-                                {Math.round(cell.attendancePct)}% /{" "}
-                                {Math.round(cell.internalMarks)}
-                              </div>
-                            </TableCell>
-                          );
-                        })}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-base">
-              Latest Subject Breakdown {latestPeriod ? `(${latestPeriod})` : ""}
-            </CardTitle>
-            <CardDescription>
-              Attendance, internal marks, and assignment completion.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {!latestPeriod || subjects.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                No subject records available.
-              </p>
-            ) : (
-              <div className="rounded-md border border-border overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead>Subject</TableHead>
-                      <TableHead>Attendance %</TableHead>
-                      <TableHead>Internal Marks</TableHead>
-                      <TableHead>Assignments</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {subjects.map((sub) => {
-                      const rec = sub.byPeriod.get(latestPeriod);
-                      return (
-                        <TableRow key={sub.code}>
-                          <TableCell className="font-medium">
-                            {sub.code} · {sub.name}
-                          </TableCell>
-                          <TableCell>
-                            {rec ? `${rec.attendancePct}%` : "—"}
-                          </TableCell>
-                          <TableCell>
-                            {rec ? `${rec.internalMarks}%` : "—"}
-                          </TableCell>
-                          <TableCell>
-                            {rec
-                              ? `${rec.assignmentsSubmitted} / ${rec.assignmentsTotal}`
-                              : "—"}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <InterventionsPanel
-          studentId={student.id}
-          interventions={student.studentInterventions.map((iv) => ({
-            id: iv.id,
-            type: iv.type,
-            meetingDate: iv.meetingDate.toISOString(),
-            notes: iv.notes,
-            sharedNotes: iv.sharedNotes,
-            status: iv.status,
-            outcome: iv.outcome,
-            followUpDate: iv.followUpDate ? iv.followUpDate.toISOString() : null,
-            baselineRisk: iv.baselineRisk,
-            actionItems: iv.actionItems.map((a) => ({
-              id: a.id,
-              title: a.title,
-              dueDate: a.dueDate.toISOString(),
-              done: a.done,
-            })),
-            escalations: iv.escalations.map((e) => ({
-              id: e.id,
-              toRole: e.toRole,
-              status: e.status,
-              createdAt: e.createdAt.toISOString(),
-            })),
-          }))}
-        />
-      </div>
+      <StudentFullProfile
+        profile={profile}
+        viewerRole="MENTOR"
+        reportUrl={`/api/students/${profile.student.id}/report`}
+        backHref="/mentor/students"
+        backLabel="Back to Queue"
+        extraSlot={
+          <div className="space-y-6">
+            <MentorUmsPanel
+              studentId={profile.student.id}
+              studentName={profile.student.name}
+              subjects={profile.enrollments.map((e) => ({
+                subjectId: e.subjectId,
+                subjectCode: e.subjectCode,
+                subjectName: e.subjectName,
+              }))}
+              initialProfile={profile.studentProfile}
+            />
+            <InterventionsPanel
+              studentId={student.id}
+              interventions={student.studentInterventions.map((iv) => ({
+                id: iv.id,
+                type: iv.type,
+                meetingDate: iv.meetingDate.toISOString(),
+                notes: iv.notes,
+                sharedNotes: iv.sharedNotes,
+                status: iv.status,
+                outcome: iv.outcome,
+                followUpDate: iv.followUpDate
+                  ? iv.followUpDate.toISOString()
+                  : null,
+                baselineRisk: iv.baselineRisk,
+                actionItems: iv.actionItems.map((a) => ({
+                  id: a.id,
+                  title: a.title,
+                  dueDate: a.dueDate.toISOString(),
+                  done: a.done,
+                })),
+                escalations: iv.escalations.map((e) => ({
+                  id: e.id,
+                  toRole: e.toRole,
+                  status: e.status,
+                  createdAt: e.createdAt.toISOString(),
+                })),
+              }))}
+            />
+          </div>
+        }
+      />
     </PortalShell>
   );
 }

@@ -34,9 +34,11 @@ import {
 
 const IMPORT_TYPES: Array<{ value: ImportType; label: string }> = [
   { value: "STUDENTS", label: "Students" },
+  { value: "STUDENT_PROFILES", label: "Student Profiles" },
   { value: "SUBJECTS", label: "Subjects" },
   { value: "ENROLLMENTS", label: "Enrollments" },
   { value: "ACADEMIC_RECORDS", label: "Academic Records" },
+  { value: "SEMESTER_RESULTS", label: "Semester Results" },
   { value: "OUTCOMES", label: "Student Outcomes" },
 ];
 

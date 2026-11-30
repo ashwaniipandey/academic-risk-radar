@@ -24,7 +24,9 @@ import {
 
 const ACTION_LABELS: Record<string, string> = {
   STUDENT_360_VIEWED: "Profile viewed",
+  STUDENT_PROFILE_VIEW: "Full profile viewed",
   STUDENT_DATA_EXPORT: "Data exported",
+  STUDENT_REPORT_DOWNLOAD: "Report PDF downloaded",
 };
 
 async function PrivacyContent() {

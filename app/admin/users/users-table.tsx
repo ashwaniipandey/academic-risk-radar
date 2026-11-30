@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Table,
   TableBody,
@@ -13,7 +14,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Mail, Pencil } from "lucide-react";
 import { EditUserDialog } from "@/app/admin/users/edit-user-dialog";
-import { sendUserInviteAction, type UserRow } from "@/app/admin/users/actions";
+import {
+  sendUserInviteAction,
+  type SubjectOption,
+  type UserRow,
+} from "@/app/admin/users/actions";
 import type { Role } from "@prisma/client";
 
 interface Mentor {
@@ -25,6 +30,7 @@ interface Mentor {
 interface UsersTableProps {
   users: UserRow[];
   mentors: Mentor[];
+  subjects?: SubjectOption[];
   currentAdminId: string;
   total: number;
   page: number;
@@ -33,6 +39,7 @@ interface UsersTableProps {
 const ROLE_COLOURS: Record<Role, string> = {
   STUDENT: "border-[#ECF59B]/35 bg-[#ECF59B]/15 text-[#ECF59B]",
   MENTOR: "border-[#C8B6FF]/35 bg-[#C8B6FF]/15 text-[#C8B6FF]",
+  TEACHER: "border-[#86EFAC]/35 bg-[#86EFAC]/15 text-[#86EFAC]",
   HOD: "border-[#FDE68A]/35 bg-[#FDE68A]/15 text-[#FDE68A]",
   ADMIN: "border-[#FFD6EE]/35 bg-[#FFD6EE]/15 text-[#FFD6EE]",
 };
@@ -40,6 +47,7 @@ const ROLE_COLOURS: Record<Role, string> = {
 export function UsersTable({
   users,
   mentors,
+  subjects = [],
   currentAdminId,
   total,
   page,
@@ -75,7 +83,18 @@ export function UsersTable({
           <TableBody>
             {users.map((u) => (
               <TableRow key={u.id}>
-                <TableCell className="font-medium">{u.name}</TableCell>
+                <TableCell className="font-medium">
+                  {u.role === "STUDENT" ? (
+                    <Link
+                      href={`/admin/students/${u.id}`}
+                      className="text-primary hover:underline"
+                    >
+                      {u.name}
+                    </Link>
+                  ) : (
+                    u.name
+                  )}
+                </TableCell>
                 <TableCell className="text-muted-foreground text-sm">{u.email}</TableCell>
                 <TableCell>
                   <Badge variant="outline" className={ROLE_COLOURS[u.role]}>
@@ -97,6 +116,15 @@ export function UsersTable({
                 </TableCell>
                 <TableCell>
                   <div className="inline-flex items-center gap-1">
+                    {u.role === "STUDENT" && (
+                      <Link
+                        href={`/admin/students/${u.id}`}
+                        className="rounded-full border border-[#ECF59B]/35 bg-[#ECF59B]/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#ECF59B] hover:bg-[#ECF59B]/20 transition-colors"
+                        aria-label={`View 360 profile of ${u.name}`}
+                      >
+                        360°
+                      </Link>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"
@@ -137,6 +165,7 @@ export function UsersTable({
         <EditUserDialog
           user={editingUser}
           mentors={mentors}
+          subjects={subjects}
           currentAdminId={currentAdminId}
           open={true}
           onClose={() => setEditingUser(null)}

@@ -1,13 +1,12 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PermissionError, requireRole } from "@/lib/permissions";
 import { getHodNavItems } from "@/lib/hod-nav";
 import { getHodStudentDetail } from "@/lib/hod/queries";
+import { getStudentFullProfile } from "@/lib/students/full-profile";
 import { PortalShell } from "@/components/portal-shell";
-import { RiskBadge } from "@/components/risk-badge";
-import { RiskTrendChart } from "@/app/mentor/students/[id]/risk-trend-chart";
-import { buttonVariants } from "@/components/ui/button";
+import { StudentFullProfile } from "@/components/student-360/student-full-profile";
+import { HodStudentActions } from "@/app/hod/students/[id]/hod-student-actions";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -24,9 +23,13 @@ async function HodStudentDetailContent({
 }) {
   const [{ id }, user] = await Promise.all([params, requireRole("HOD")]);
 
+  let profile;
   let student;
   try {
-    student = await getHodStudentDetail(user, id);
+    [profile, student] = await Promise.all([
+      getStudentFullProfile(user, id),
+      getHodStudentDetail(user, id),
+    ]);
   } catch (err) {
     if (err instanceof PermissionError && err.status === 403) {
       redirect("/403");
@@ -34,171 +37,123 @@ async function HodStudentDetailContent({
     throw err;
   }
 
-  if (!student) notFound();
-
-  const latestRisk =
-    student.riskScores.length > 0
-      ? student.riskScores[student.riskScores.length - 1]
-      : null;
-
-  const latestReasons = Array.isArray(latestRisk?.reasons)
-    ? (latestRisk.reasons as string[])
-    : [];
-
-  const trendData = student.riskScores.map((rs) => ({
-    date: rs.createdAt.toISOString().slice(0, 10),
-    score: rs.score,
-  }));
+  if (!profile || !student) notFound();
 
   return (
     <PortalShell
       userName={user.name ?? "HOD"}
       role={user.role}
       navItems={getHodNavItems("/hod/unattended")}
-      title={`Student Summary · ${student.name}`}
+      title={`Student Summary · ${profile.student.name}`}
     >
-      <div className="space-y-6">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div>
-            <h2 className="text-lg font-semibold">{student.name}</h2>
-            <p className="text-sm text-muted-foreground">
-              {student.email} · {student.department ?? "No department"} · Mentor:{" "}
-              {student.mentor ? student.mentor.name : "Unassigned"}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            {latestRisk && (
-              <>
-                <RiskBadge level={latestRisk.level} />
-                <span className="text-sm font-medium">
-                  Score: {Math.round(latestRisk.score)}/100
-                </span>
-              </>
-            )}
-            <Link
-              href="/hod/unattended"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              Back
-            </Link>
-          </div>
-        </div>
+      <StudentFullProfile
+        profile={profile}
+        viewerRole="HOD"
+        reportUrl={`/api/students/${profile.student.id}/report`}
+        backHref="/hod/unattended"
+        backLabel="Back"
+        extraSlot={
+          <div className="space-y-6">
+            <HodStudentActions
+              studentId={profile.student.id}
+              studentName={profile.student.name}
+              subjects={profile.enrollments.map((e) => ({
+                subjectId: e.subjectId,
+                subjectCode: e.subjectCode,
+                subjectName: e.subjectName,
+              }))}
+            />
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">
+                  Interventions Timeline (Read-Only)
+                </CardTitle>
+                <CardDescription>
+                  Includes both shared notes and private mentor notes visible to
+                  HOD.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {student.studentInterventions.length === 0 ? (
+                  <p className="py-4 text-sm text-muted-foreground">
+                    No interventions recorded for this student yet.
+                  </p>
+                ) : (
+                  <ul className="space-y-4">
+                    {student.studentInterventions.map((iv) => (
+                      <li
+                        key={iv.id}
+                        className="rounded-xl border border-white/10 bg-[#09090B] p-4 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div>
+                            <p className="text-sm font-semibold">
+                              {iv.type.replace(/_/g, " ")}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Mentor: {iv.mentor.name} · Meeting:{" "}
+                              {iv.meetingDate.toLocaleDateString()} · Baseline
+                              risk: {Math.round(iv.baselineRisk)}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline">{iv.status}</Badge>
+                            {iv.outcome && (
+                              <Badge variant="outline">{iv.outcome}</Badge>
+                            )}
+                          </div>
+                        </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Risk Score Trend</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <RiskTrendChart data={trendData} />
-            </CardContent>
-          </Card>
+                        <div className="space-y-1 text-sm">
+                          <p>
+                            <span className="font-medium text-xs uppercase text-muted-foreground">
+                              Private Notes:{" "}
+                            </span>
+                            {iv.notes}
+                          </p>
+                          {iv.sharedNotes && (
+                            <p>
+                              <span className="font-medium text-xs uppercase text-muted-foreground">
+                                Shared Notes:{" "}
+                              </span>
+                              {iv.sharedNotes}
+                            </p>
+                          )}
+                        </div>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Latest Risk Reasons</CardTitle>
-              <CardDescription>Factors contributing to current score</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {latestReasons.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No risk reasons recorded yet.
-                </p>
-              ) : (
-                <ul className="list-disc pl-5 space-y-2 text-sm">
-                  {latestReasons.map((r, idx) => (
-                    <li key={idx}>{r}</li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">
-              Interventions Timeline (Read-Only)
-            </CardTitle>
-            <CardDescription>
-              Includes both shared notes and private mentor notes visible to HOD.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {student.studentInterventions.length === 0 ? (
-              <p className="py-4 text-sm text-muted-foreground">
-                No interventions recorded for this student yet.
-              </p>
-            ) : (
-              <ul className="space-y-4">
-                {student.studentInterventions.map((iv) => (
-                  <li key={iv.id} className="rounded-md border border-border p-4 space-y-2">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div>
-                        <p className="text-sm font-semibold">
-                          {iv.type.replace(/_/g, " ")}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Mentor: {iv.mentor.name} · Meeting:{" "}
-                          {iv.meetingDate.toLocaleDateString()} · Baseline risk:{" "}
-                          {Math.round(iv.baselineRisk)}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline">{iv.status}</Badge>
-                        {iv.outcome && (
-                          <Badge variant="outline">{iv.outcome}</Badge>
+                        {iv.actionItems.length > 0 && (
+                          <div className="pt-1">
+                            <p className="text-xs font-medium text-muted-foreground mb-1">
+                              Action Items (
+                              {iv.actionItems.filter((a) => a.done).length}/
+                              {iv.actionItems.length} done):
+                            </p>
+                            <ul className="space-y-1 text-xs">
+                              {iv.actionItems.map((ai) => (
+                                <li
+                                  key={ai.id}
+                                  className={
+                                    ai.done
+                                      ? "line-through text-muted-foreground"
+                                      : "text-foreground"
+                                  }
+                                >
+                                  • {ai.title} (due{" "}
+                                  {ai.dueDate.toLocaleDateString()})
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         )}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1 text-sm">
-                      <p>
-                        <span className="font-medium text-xs uppercase text-muted-foreground">
-                          Private Notes:{" "}
-                        </span>
-                        {iv.notes}
-                      </p>
-                      {iv.sharedNotes && (
-                        <p>
-                          <span className="font-medium text-xs uppercase text-muted-foreground">
-                            Shared Notes:{" "}
-                          </span>
-                          {iv.sharedNotes}
-                        </p>
-                      )}
-                    </div>
-
-                    {iv.actionItems.length > 0 && (
-                      <div className="pt-1">
-                        <p className="text-xs font-medium text-muted-foreground mb-1">
-                          Action Items (
-                          {iv.actionItems.filter((a) => a.done).length}/
-                          {iv.actionItems.length} done):
-                        </p>
-                        <ul className="space-y-1 text-xs">
-                          {iv.actionItems.map((ai) => (
-                            <li
-                              key={ai.id}
-                              className={
-                                ai.done
-                                  ? "line-through text-muted-foreground"
-                                  : "text-foreground"
-                              }
-                            >
-                              • {ai.title} (due {ai.dueDate.toLocaleDateString()})
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        }
+      />
     </PortalShell>
   );
 }

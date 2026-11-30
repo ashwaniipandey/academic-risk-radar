@@ -6,12 +6,16 @@ const {
   mockRiskScoreFindMany,
   mockInterventionFindMany,
   mockEnrollmentFindMany,
+  mockStudentTaskFindMany,
+  mockFacultyNoteFindMany,
 } = vi.hoisted(() => ({
   mockUserFindUnique: vi.fn(),
   mockAcademicRecordFindMany: vi.fn(),
   mockRiskScoreFindMany: vi.fn(),
   mockInterventionFindMany: vi.fn(),
   mockEnrollmentFindMany: vi.fn(),
+  mockStudentTaskFindMany: vi.fn(),
+  mockFacultyNoteFindMany: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -21,10 +25,16 @@ vi.mock("@/lib/prisma", () => ({
     riskScore: { findMany: mockRiskScoreFindMany },
     intervention: { findMany: mockInterventionFindMany },
     enrollment: { findMany: mockEnrollmentFindMany },
+    studentTask: { findMany: mockStudentTaskFindMany },
+    facultyNote: { findMany: mockFacultyNoteFindMany },
   },
 }));
 
-import { getStudentMeetings, getStudentExportData } from "@/lib/student/queries";
+import {
+  getStudentMeetings,
+  getStudentExportData,
+  getStudentTasksAndSharedNotes,
+} from "@/lib/student/queries";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -55,5 +65,47 @@ describe("student queries privacy", () => {
     expect(callArg.select.sharedNotes).toBe(true);
     expect(callArg.select.notes).toBeUndefined();
     expect(exported.interventions).toEqual([]);
+  });
+
+  it("getStudentTasksAndSharedNotes strictly filters FacultyNote to SHARED_WITH_STUDENT only", async () => {
+    mockStudentTaskFindMany.mockResolvedValueOnce([]);
+    mockFacultyNoteFindMany.mockResolvedValueOnce([
+      {
+        id: "n-shared",
+        title: "Keep attending labs",
+        content: "Good improvement this week.",
+        visibility: "SHARED_WITH_STUDENT",
+        createdAt: new Date("2026-11-28T10:00:00Z"),
+        subject: { code: "CS201", name: "Data Structures" },
+        author: { name: "Prof. Rao", role: "TEACHER" },
+      },
+      {
+        id: "n-private",
+        title: "Internal concern",
+        content: "Private observation",
+        visibility: "MENTOR_AND_HOD",
+        createdAt: new Date("2026-11-28T10:00:00Z"),
+        subject: null,
+        author: { name: "Prof. Rao", role: "TEACHER" },
+      },
+      {
+        id: "n-faculty",
+        title: "Faculty only",
+        content: "Faculty note",
+        visibility: "FACULTY_ONLY",
+        createdAt: new Date("2026-11-28T10:00:00Z"),
+        subject: null,
+        author: { name: "Prof. Rao", role: "TEACHER" },
+      },
+    ]);
+
+    const res = await getStudentTasksAndSharedNotes("student-1");
+    expect(mockFacultyNoteFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { studentId: "student-1", visibility: "SHARED_WITH_STUDENT" },
+      })
+    );
+    expect(res.sharedNotes).toHaveLength(1);
+    expect(res.sharedNotes[0].id).toBe("n-shared");
   });
 });

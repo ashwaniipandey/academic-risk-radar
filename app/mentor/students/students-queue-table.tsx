@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { RiskLevel } from "@prisma/client";
-import { Loader2, Send } from "lucide-react";
+import type { ResidenceType, RiskLevel } from "@prisma/client";
+import { AlertTriangle, Loader2, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,6 +25,16 @@ export interface SerializableQueueRow {
   email: string;
   department: string | null;
   semester: string | null;
+  regNo: string | null;
+  cgpa: number | null;
+  residenceType: ResidenceType;
+  hostelName: string | null;
+  overallAttendancePct: number | null;
+  attendanceExact: boolean;
+  totalLecturesAttended: number;
+  totalLecturesHeld: number;
+  activeDisciplineCount: number;
+  activeUmcCount: number;
   score: number | null;
   level: RiskLevel | null;
   topReason: string;
@@ -136,8 +146,9 @@ export function StudentsQueueTable({ rows }: { rows: SerializableQueueRow[] }) {
                 />
               </TableHead>
               <TableHead>Student</TableHead>
-              <TableHead>Department</TableHead>
-              <TableHead>Semester</TableHead>
+              <TableHead>Dept / Sem</TableHead>
+              <TableHead>Attendance</TableHead>
+              <TableHead>CGPA / Residence</TableHead>
               <TableHead>Risk</TableHead>
               <TableHead>Top Reason</TableHead>
               <TableHead>Last Contact</TableHead>
@@ -161,12 +172,58 @@ export function StudentsQueueTable({ rows }: { rows: SerializableQueueRow[] }) {
                   >
                     {r.name}
                   </Link>
+                  {r.regNo && (
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      {r.regNo}
+                    </p>
+                  )}
                 </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {r.department ?? "—"}
+                <TableCell className="text-xs text-muted-foreground">
+                  <div>{r.department ?? "—"}</div>
+                  <div>{r.semester ? `Sem ${r.semester}` : "—"}</div>
                 </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {r.semester ?? "—"}
+                <TableCell>
+                  {r.overallAttendancePct !== null ? (
+                    <div>
+                      <span
+                        className={`font-mono text-xs font-semibold ${
+                          r.overallAttendancePct >= 75
+                            ? "text-emerald-300"
+                            : r.overallAttendancePct >= 50
+                              ? "text-amber-300"
+                              : "text-rose-300"
+                        }`}
+                      >
+                        {r.overallAttendancePct.toFixed(1)}%
+                      </span>
+                      {r.attendanceExact && (
+                        <p className="font-mono text-[11px] text-muted-foreground">
+                          {r.totalLecturesAttended}/{r.totalLecturesHeld} lec
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell className="space-y-1">
+                  <div className="font-mono text-xs text-foreground">
+                    {r.cgpa !== null ? r.cgpa.toFixed(2) : "—"}
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className={`text-[10px] ${
+                      r.residenceType === "HOSTELLER"
+                        ? "border-[#C8B6FF]/35 bg-[#C8B6FF]/10 text-[#C8B6FF]"
+                        : "border-white/15 bg-white/5 text-white/75"
+                    }`}
+                  >
+                    {r.residenceType === "HOSTELLER"
+                      ? r.hostelName
+                        ? `Hosteller · ${r.hostelName}`
+                        : "Hosteller"
+                      : "Day Scholar"}
+                  </Badge>
                 </TableCell>
                 <TableCell>
                   {r.level ? (
@@ -190,6 +247,17 @@ export function StudentsQueueTable({ rows }: { rows: SerializableQueueRow[] }) {
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
+                    {r.activeDisciplineCount > 0 && (
+                      <Badge
+                        variant="outline"
+                        className="inline-flex items-center gap-1 text-[11px] border-[#FF8C73]/45 bg-[#FF8C73]/15 text-[#FF8C73]"
+                      >
+                        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                        {r.activeUmcCount > 0
+                          ? `UMC (${r.activeDisciplineCount})`
+                          : `Discipline (${r.activeDisciplineCount})`}
+                      </Badge>
+                    )}
                     {r.noContact7Days && (
                       <Badge
                         variant="outline"

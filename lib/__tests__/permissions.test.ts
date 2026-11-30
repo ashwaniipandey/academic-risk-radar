@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockAuth, mockFindUnique } = vi.hoisted(() => ({
+const { mockAuth, mockFindUnique, mockEnrollmentFindFirst } = vi.hoisted(() => ({
   mockAuth: vi.fn(),
   mockFindUnique: vi.fn(),
+  mockEnrollmentFindFirst: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({
@@ -13,6 +14,9 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: {
       findUnique: mockFindUnique,
+    },
+    enrollment: {
+      findFirst: mockEnrollmentFindFirst,
     },
   },
 }));
@@ -115,5 +119,40 @@ describe("lib/permissions", () => {
       department: null,
     };
     expect(await canViewStudent(admin, "any-student")).toBe(true);
+  });
+
+  it("allows TEACHER to view same-dept or assigned-subject student and blocks cross-dept unassigned student", async () => {
+    const teacher: SessionUser = {
+      id: "teacher-1",
+      role: "TEACHER",
+      department: "CSE",
+    };
+
+    // Same-department student -> allowed without needing enrollment check
+    mockFindUnique.mockResolvedValueOnce({
+      role: "STUDENT",
+      mentorId: "mentor-2",
+      department: "CSE",
+    });
+    expect(await canViewStudent(teacher, "student-cse")).toBe(true);
+    expect(mockEnrollmentFindFirst).not.toHaveBeenCalled();
+
+    // Cross-department student enrolled in teacher's assigned subject -> allowed
+    mockFindUnique.mockResolvedValueOnce({
+      role: "STUDENT",
+      mentorId: "mentor-3",
+      department: "ECE",
+    });
+    mockEnrollmentFindFirst.mockResolvedValueOnce({ id: "enr-1" });
+    expect(await canViewStudent(teacher, "student-ece-enrolled")).toBe(true);
+
+    // Cross-department student NOT enrolled in teacher's subjects -> blocked
+    mockFindUnique.mockResolvedValueOnce({
+      role: "STUDENT",
+      mentorId: "mentor-3",
+      department: "ECE",
+    });
+    mockEnrollmentFindFirst.mockResolvedValueOnce(null);
+    expect(await canViewStudent(teacher, "student-ece-other")).toBe(false);
   });
 });

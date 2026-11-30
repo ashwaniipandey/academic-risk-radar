@@ -50,15 +50,15 @@ export async function dryRunImport(
       ),
     ];
     const codes =
-      type === "OUTCOMES"
-        ? []
-        : [
+      type === "ENROLLMENTS" || type === "ACADEMIC_RECORDS"
+        ? [
             ...new Set(
               rowResults
                 .filter((r) => r.validData)
                 .map((r) => (r.validData as { subjectCode: string }).subjectCode)
             ),
-          ];
+          ]
+        : [];
     const [students, subjects] = await Promise.all([
       emails.length
         ? prisma.user.findMany({
@@ -85,6 +85,18 @@ export async function dryRunImport(
         select: { studentId: true, period: true },
       });
       rows.forEach((r) => existingKeys.add(`${r.studentId}|${r.period}`));
+    } else if (type === "STUDENT_PROFILES" && studentIds.length) {
+      const rows = await prisma.studentProfile.findMany({
+        where: { studentId: { in: studentIds } },
+        select: { studentId: true },
+      });
+      rows.forEach((r) => existingKeys.add(r.studentId));
+    } else if (type === "SEMESTER_RESULTS" && studentIds.length) {
+      const rows = await prisma.semesterResult.findMany({
+        where: { studentId: { in: studentIds } },
+        select: { studentId: true, semester: true },
+      });
+      rows.forEach((r) => existingKeys.add(`${r.studentId}|${r.semester}`));
     } else if (studentIds.length && subjectIds.length) {
       if (type === "ENROLLMENTS") {
         const rows = await prisma.enrollment.findMany({
@@ -94,7 +106,7 @@ export async function dryRunImport(
         rows.forEach((r) =>
           existingKeys.add(`${r.studentId}|${r.subjectId}|${r.semester}`)
         );
-      } else {
+      } else if (type === "ACADEMIC_RECORDS") {
         const rows = await prisma.academicRecord.findMany({
           where: { studentId: { in: studentIds }, subjectId: { in: subjectIds } },
           select: { studentId: true, subjectId: true, period: true },
@@ -148,6 +160,16 @@ export async function dryRunImport(
         const st = existingStudents.get(d.studentEmail);
         if (!st) err = `Student not found: ${d.studentEmail}`;
         else if (existingKeys.has(`${st.id}|${d.period}`)) status = "UPDATE";
+      } else if (type === "STUDENT_PROFILES") {
+        const d = r.validData as { studentEmail: string };
+        const st = existingStudents.get(d.studentEmail);
+        if (!st) err = `Student not found: ${d.studentEmail}`;
+        else if (existingKeys.has(st.id)) status = "UPDATE";
+      } else if (type === "SEMESTER_RESULTS") {
+        const d = r.validData as { studentEmail: string; semester: string };
+        const st = existingStudents.get(d.studentEmail);
+        if (!st) err = `Student not found: ${d.studentEmail}`;
+        else if (existingKeys.has(`${st.id}|${d.semester}`)) status = "UPDATE";
       }
     }
 
@@ -372,8 +394,12 @@ export async function executeImport(params: {
         studentEmail: string;
         subjectCode: string;
         period: string;
+        lecturesHeld?: number;
+        lecturesAttended?: number;
         attendancePct: number;
         internalMarks: number;
+        maxMarks: number;
+        grade?: string;
         assignmentsSubmitted: number;
         assignmentsTotal: number;
       };
@@ -398,8 +424,12 @@ export async function executeImport(params: {
       studentId: string;
       subjectId: string;
       period: string;
+      lecturesHeld?: number;
+      lecturesAttended?: number;
       attendancePct: number;
       internalMarks: number;
+      maxMarks: number;
+      grade?: string;
       assignmentsSubmitted: number;
       assignmentsTotal: number;
     }> = [];
@@ -419,8 +449,12 @@ export async function executeImport(params: {
         studentId,
         subjectId,
         period: r.data.period,
+        lecturesHeld: r.data.lecturesHeld,
+        lecturesAttended: r.data.lecturesAttended,
         attendancePct: r.data.attendancePct,
         internalMarks: r.data.internalMarks,
+        maxMarks: r.data.maxMarks,
+        grade: r.data.grade,
         assignmentsSubmitted: r.data.assignmentsSubmitted,
         assignmentsTotal: r.data.assignmentsTotal,
       });
@@ -441,11 +475,28 @@ export async function executeImport(params: {
             update: {
               attendancePct: item.attendancePct,
               internalMarks: item.internalMarks,
+              maxMarks: item.maxMarks,
+              assignmentsSubmitted: item.assignmentsSubmitted,
+              assignmentsTotal: item.assignmentsTotal,
+              ...(item.lecturesHeld !== undefined ? { lecturesHeld: item.lecturesHeld } : {}),
+              ...(item.lecturesAttended !== undefined ? { lecturesAttended: item.lecturesAttended } : {}),
+              ...(item.grade !== undefined ? { grade: item.grade } : {}),
+              source,
+            },
+            create: {
+              studentId: item.studentId,
+              subjectId: item.subjectId,
+              period: item.period,
+              attendancePct: item.attendancePct,
+              lecturesHeld: item.lecturesHeld ?? null,
+              lecturesAttended: item.lecturesAttended ?? null,
+              internalMarks: item.internalMarks,
+              maxMarks: item.maxMarks,
+              grade: item.grade ?? null,
               assignmentsSubmitted: item.assignmentsSubmitted,
               assignmentsTotal: item.assignmentsTotal,
               source,
             },
-            create: { ...item, source },
           })
         )
       );
@@ -508,6 +559,202 @@ export async function executeImport(params: {
       );
       importedCount += batch.length;
     }
+  } else if (type === "STUDENT_PROFILES") {
+    const rows = valid as Array<{
+      rowNumber: number;
+      data: {
+        studentEmail: string;
+        regNo?: string;
+        section?: string;
+        batch?: string;
+        currentSemester?: string;
+        cgpa?: number;
+        residenceType?: "HOSTELLER" | "DAY_SCHOLAR";
+        hostelName?: string;
+        roomNumber?: string;
+        phone?: string;
+        guardianName?: string;
+        guardianPhone?: string;
+      };
+    }>;
+
+    const emails = [...new Set(rows.map((r) => r.data.studentEmail))];
+    const regNos = [
+      ...new Set(rows.map((r) => r.data.regNo).filter(Boolean) as string[]),
+    ];
+
+    const [students, existingRegProfiles] = await Promise.all([
+      prisma.user.findMany({
+        where: { email: { in: emails }, role: "STUDENT" },
+        select: { id: true, email: true },
+      }),
+      regNos.length
+        ? prisma.studentProfile.findMany({
+            where: { regNo: { in: regNos } },
+            select: { studentId: true, regNo: true },
+          })
+        : [],
+    ]);
+
+    const studentMap = new Map(students.map((s) => [s.email.toLowerCase(), s.id]));
+    const regOwner = new Map(
+      existingRegProfiles
+        .filter((p) => p.regNo)
+        .map((p) => [p.regNo as string, p.studentId])
+    );
+    const seenFileRegNos = new Set<string>();
+
+    const resolved: Array<{
+      studentId: string;
+      data: (typeof rows)[number]["data"];
+    }> = [];
+
+    for (const r of rows) {
+      const studentId = studentMap.get(r.data.studentEmail);
+      if (!studentId) {
+        allErrors.push({
+          row: r.rowNumber,
+          reason: `Student not found: ${r.data.studentEmail}`,
+        });
+        continue;
+      }
+      if (r.data.regNo) {
+        const existingOwner = regOwner.get(r.data.regNo);
+        if (existingOwner && existingOwner !== studentId) {
+          allErrors.push({
+            row: r.rowNumber,
+            reason: `regNo already assigned to another student: ${r.data.regNo}`,
+          });
+          continue;
+        }
+        if (seenFileRegNos.has(r.data.regNo)) {
+          allErrors.push({
+            row: r.rowNumber,
+            reason: `Duplicate regNo in file: ${r.data.regNo}`,
+          });
+          continue;
+        }
+        seenFileRegNos.add(r.data.regNo);
+      }
+      resolved.push({ studentId, data: r.data });
+    }
+
+    for (let i = 0; i < resolved.length; i += BATCH_SIZE) {
+      const batch = resolved.slice(i, i + BATCH_SIZE);
+      await prisma.$transaction(
+        batch.map(({ studentId, data }) => {
+          const patch = {
+            ...(data.regNo !== undefined ? { regNo: data.regNo } : {}),
+            ...(data.section !== undefined ? { section: data.section } : {}),
+            ...(data.batch !== undefined ? { batch: data.batch } : {}),
+            ...(data.currentSemester !== undefined
+              ? { currentSemester: data.currentSemester }
+              : {}),
+            ...(data.cgpa !== undefined ? { cgpa: data.cgpa } : {}),
+            ...(data.residenceType !== undefined
+              ? { residenceType: data.residenceType }
+              : {}),
+            ...(data.hostelName !== undefined ? { hostelName: data.hostelName } : {}),
+            ...(data.roomNumber !== undefined ? { roomNumber: data.roomNumber } : {}),
+            ...(data.phone !== undefined ? { phone: data.phone } : {}),
+            ...(data.guardianName !== undefined
+              ? { guardianName: data.guardianName }
+              : {}),
+            ...(data.guardianPhone !== undefined
+              ? { guardianPhone: data.guardianPhone }
+              : {}),
+          };
+
+          return prisma.studentProfile.upsert({
+            where: { studentId },
+            update: patch,
+            create: {
+              studentId,
+              residenceType: data.residenceType ?? "DAY_SCHOLAR",
+              ...patch,
+            },
+          });
+        })
+      );
+      importedCount += batch.length;
+    }
+  } else if (type === "SEMESTER_RESULTS") {
+    const rows = valid as Array<{
+      rowNumber: number;
+      data: {
+        studentEmail: string;
+        semester: string;
+        tgpa: number;
+        creditsEarned?: number;
+        backlogs: number;
+      };
+    }>;
+
+    const emails = [...new Set(rows.map((r) => r.data.studentEmail))];
+    const students = await prisma.user.findMany({
+      where: { email: { in: emails }, role: "STUDENT" },
+      select: { id: true, email: true },
+    });
+    const studentMap = new Map(students.map((s) => [s.email.toLowerCase(), s.id]));
+
+    const resolved: Array<{
+      studentId: string;
+      semester: string;
+      tgpa: number;
+      creditsEarned?: number;
+      backlogs: number;
+    }> = [];
+
+    for (const r of rows) {
+      const studentId = studentMap.get(r.data.studentEmail);
+      if (!studentId) {
+        allErrors.push({
+          row: r.rowNumber,
+          reason: `Student not found: ${r.data.studentEmail}`,
+        });
+        continue;
+      }
+      resolved.push({
+        studentId,
+        semester: r.data.semester,
+        tgpa: r.data.tgpa,
+        creditsEarned: r.data.creditsEarned,
+        backlogs: r.data.backlogs,
+      });
+    }
+
+    for (let i = 0; i < resolved.length; i += BATCH_SIZE) {
+      const batch = resolved.slice(i, i + BATCH_SIZE);
+      await prisma.$transaction(
+        batch.map((item) =>
+          prisma.semesterResult.upsert({
+            where: {
+              studentId_semester: {
+                studentId: item.studentId,
+                semester: item.semester,
+              },
+            },
+            update: {
+              tgpa: item.tgpa,
+              backlogs: item.backlogs,
+              ...(item.creditsEarned !== undefined
+                ? { creditsEarned: item.creditsEarned }
+                : {}),
+              source,
+            },
+            create: {
+              studentId: item.studentId,
+              semester: item.semester,
+              tgpa: item.tgpa,
+              creditsEarned: item.creditsEarned ?? null,
+              backlogs: item.backlogs,
+              source,
+            },
+          })
+        )
+      );
+      importedCount += batch.length;
+    }
   }
 
   const status =
@@ -558,6 +805,7 @@ export async function deleteSourceData(params: {
 
   const counts = await prisma.$transaction(async (tx) => {
     const academicRecords = await tx.academicRecord.deleteMany({ where: { source } });
+    await tx.semesterResult.deleteMany({ where: { source } });
     const enrollments = await tx.enrollment.deleteMany({
       where: {
         OR: [

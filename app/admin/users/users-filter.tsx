@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Search, X } from "lucide-react";
 import type { Role } from "@prisma/client";
 
-const ROLES: Array<Role | ""> = ["", "STUDENT", "MENTOR", "HOD", "ADMIN"];
+const ROLES: Array<Role | ""> = ["", "STUDENT", "MENTOR", "TEACHER", "HOD", "ADMIN"];
 
 export function UsersFilter() {
   const router = useRouter();

@@ -18,6 +18,8 @@ const ImportTypeSchema = z.enum([
   "ENROLLMENTS",
   "ACADEMIC_RECORDS",
   "OUTCOMES",
+  "STUDENT_PROFILES",
+  "SEMESTER_RESULTS",
 ]);
 
 const DataSourceSchema = z.enum(["DEMO", "UCI", "LPU"]);

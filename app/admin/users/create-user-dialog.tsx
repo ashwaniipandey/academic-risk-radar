@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, PlusCircle, X } from "lucide-react";
-import { createUserAction } from "@/app/admin/users/actions";
+import { createUserAction, type SubjectOption } from "@/app/admin/users/actions";
 import type { Role, DataSource } from "@prisma/client";
 
 interface Mentor {
@@ -25,9 +25,10 @@ interface Mentor {
 
 interface CreateUserDialogProps {
   mentors: Mentor[];
+  subjects?: SubjectOption[];
 }
 
-const ROLES: Role[] = ["STUDENT", "MENTOR", "HOD", "ADMIN"];
+const ROLES: Role[] = ["STUDENT", "MENTOR", "TEACHER", "HOD", "ADMIN"];
 const SOURCES: DataSource[] = ["DEMO", "UCI", "LPU"];
 
 function NativeSelect({
@@ -62,20 +63,22 @@ function NativeSelect({
   );
 }
 
-export function CreateUserDialog({ mentors }: CreateUserDialogProps) {
+export function CreateUserDialog({ mentors, subjects = [] }: CreateUserDialogProps) {
   const [open, setOpen] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [tempPassword, setTempPassword] = React.useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>({});
   const [error, setError] = React.useState<string | null>(null);
   const [role, setRole] = React.useState<Role>("STUDENT");
+  const [selectedSubjectIds, setSelectedSubjectIds] = React.useState<string[]>([]);
   const [formKey, setFormKey] = React.useState(0);
 
-  const needsDept = ["STUDENT", "MENTOR", "HOD"].includes(role);
+  const needsDept = ["STUDENT", "MENTOR", "TEACHER", "HOD"].includes(role);
   const needsMentor = role === "STUDENT";
 
   const resetForm = React.useCallback(() => {
     setRole("STUDENT");
+    setSelectedSubjectIds([]);
     setFieldErrors({});
     setError(null);
     setTempPassword(null);
@@ -113,6 +116,7 @@ export function CreateUserDialog({ mentors }: CreateUserDialogProps) {
       department: fd.get("department") || undefined,
       source: fd.get("source"),
       mentorId: fd.get("mentorId") || undefined,
+      subjectIds: role === "TEACHER" && selectedSubjectIds.length > 0 ? selectedSubjectIds : undefined,
     });
 
     setLoading(false);
@@ -213,6 +217,32 @@ export function CreateUserDialog({ mentors }: CreateUserDialogProps) {
                     {fieldErrors.mentorId && (
                       <p className="text-xs text-destructive">{fieldErrors.mentorId[0]}</p>
                     )}
+                  </div>
+                )}
+
+                {role === "TEACHER" && subjects.length > 0 && (
+                  <div className="space-y-1.5">
+                    <Label>Assigned Subjects <span className="text-muted-foreground text-xs">(optional)</span></Label>
+                    <div className="max-h-32 overflow-y-auto rounded-xl border border-white/10 bg-[#09090B] p-2 space-y-1">
+                      {subjects.map((sub) => {
+                        const checked = selectedSubjectIds.includes(sub.id);
+                        return (
+                          <label key={sub.id} className="flex items-center gap-2 text-xs py-1 px-1.5 rounded hover:bg-white/5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setSelectedSubjectIds((prev) =>
+                                  checked ? prev.filter((id) => id !== sub.id) : [...prev, sub.id]
+                                )
+                              }
+                            />
+                            <span className="font-mono text-[#86EFAC]">{sub.code}</span>
+                            <span className="truncate">{sub.name}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 

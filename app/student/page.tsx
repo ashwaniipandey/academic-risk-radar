@@ -1,7 +1,9 @@
 import { Suspense } from "react";
+import { Download } from "lucide-react";
 import { requireRole } from "@/lib/permissions";
 import { getStudentNavItems } from "@/lib/student-nav";
 import { getStudentHomeData } from "@/lib/student/queries";
+import { getStudentFullProfile } from "@/lib/students/full-profile";
 import { PortalShell } from "@/components/portal-shell";
 import { RiskBadge } from "@/components/risk-badge";
 import { StudentAlertBell } from "@/app/student/student-alert-bell";
@@ -41,7 +43,21 @@ function isWeak(attendancePct: number, internalMarks: number): boolean {
 
 async function StudentHomeContent() {
   const user = await requireRole("STUDENT");
-  const data = await getStudentHomeData(user.id);
+  const [data, fullProfile] = await Promise.all([
+    getStudentHomeData(user.id),
+    getStudentFullProfile(user, user.id),
+  ]);
+
+  const sp = fullProfile?.studentProfile;
+  const latestSem =
+    fullProfile && fullProfile.semesterResults.length > 0
+      ? fullProfile.semesterResults[fullProfile.semesterResults.length - 1]
+      : null;
+  const att = fullProfile?.overallAttendance;
+  const activeDisciplineCount =
+    fullProfile?.disciplineRecords.filter(
+      (d) => d.status === "ACTIVE" || d.status === "UNDER_REVIEW"
+    ).length ?? 0;
 
   const latestRisk = data.latestRisk;
   const level = (latestRisk?.level ?? "LOW") as "LOW" | "MEDIUM" | "HIGH";
@@ -62,6 +78,100 @@ async function StudentHomeContent() {
       studentAlerts={data.alerts}
     >
       <div className="space-y-6">
+        {/* Compact My Academic & Campus Profile Strip */}
+        <Card>
+          <CardHeader className="pb-3 flex flex-row flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-base">My Academic &amp; Campus Profile</CardTitle>
+              <CardDescription>
+                {sp?.regNo ? `Reg No: ${sp.regNo} · ` : ""}
+                {data.user?.department ?? "Department N/A"}
+                {sp?.section ? ` · Section ${sp.section}` : ""}
+              </CardDescription>
+            </div>
+            <a
+              href={`/api/students/${user.id}/report`}
+              className="inline-flex items-center gap-2 rounded-full bg-[#ECF59B] hover:bg-white text-[#09090B] font-semibold text-xs px-4 py-2 transition-colors"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Download My Report (PDF)
+            </a>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-white/10 bg-[#09090B] p-3">
+              <p className="text-[11px] font-mono uppercase text-muted-foreground">
+                CGPA &amp; Latest TGPA
+              </p>
+              <p className="mt-1 font-mono text-lg font-semibold text-white">
+                {sp?.cgpa != null ? `${sp.cgpa.toFixed(2)} / 10` : "Not recorded"}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {latestSem
+                  ? `TGPA ${latestSem.tgpa.toFixed(2)} (${latestSem.semester})`
+                  : "No semester TGPA yet"}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-[#09090B] p-3">
+              <p className="text-[11px] font-mono uppercase text-muted-foreground">
+                Overall Attendance
+              </p>
+              <p className="mt-1 font-mono text-lg font-semibold text-white">
+                {att && att.totalSubjects > 0
+                  ? `${att.overallAttendancePct.toFixed(1)}%`
+                  : "—"}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {att && att.totalSubjects > 0
+                  ? `${att.band} · ${att.totalSubjects} subject(s)`
+                  : "Waiting for records"}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-[#09090B] p-3">
+              <p className="text-[11px] font-mono uppercase text-muted-foreground">
+                Campus Residence
+              </p>
+              <p className="mt-1 text-sm font-semibold text-white">
+                {sp?.residenceType === "HOSTELLER" ? "Hosteller" : "Day Scholar"}
+              </p>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {sp?.residenceType === "HOSTELLER"
+                  ? [sp.hostelName, sp.roomNumber ? `Room ${sp.roomNumber}` : null]
+                      .filter(Boolean)
+                      .join(", ") || "Campus Hostel"
+                  : "Off-campus / Commuter"}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-[#09090B] p-3">
+              <p className="text-[11px] font-mono uppercase text-muted-foreground">
+                UMC &amp; Discipline
+              </p>
+              <div className="mt-1.5">
+                {activeDisciplineCount > 0 ? (
+                  <Badge
+                    variant="outline"
+                    className="border-rose-400/35 bg-rose-500/15 text-rose-300 font-mono text-xs"
+                  >
+                    {activeDisciplineCount} Active Case(s)
+                  </Badge>
+                ) : (
+                  <Badge
+                    variant="outline"
+                    className="border-emerald-400/35 bg-emerald-500/15 text-emerald-300 font-mono text-xs"
+                  >
+                    Clear Standing
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {fullProfile?.disciplineRecords.length ?? 0} total record(s)
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Status Card */}
         <Card className="card-raised">
           <CardHeader className="pb-2">

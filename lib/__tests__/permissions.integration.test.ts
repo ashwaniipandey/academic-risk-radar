@@ -6,6 +6,7 @@ const { mockAuth, mockPrisma } = vi.hoisted(() => ({
   mockPrisma: {
     user: {
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       count: vi.fn(),
     },
@@ -38,6 +39,35 @@ const { mockAuth, mockPrisma } = vi.hoisted(() => ({
       upsert: vi.fn(),
       update: vi.fn(),
     },
+    enrollment: {
+      findFirst: vi.fn(),
+    },
+    meetingRequest: {
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+    },
+    academicRecord: {
+      findUnique: vi.fn(),
+      upsert: vi.fn(),
+    },
+    disciplineRecord: {
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+    },
+    studentTask: {
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+    },
+    facultyNote: {
+      create: vi.fn(),
+    },
+    studentProfile: {
+      findFirst: vi.fn(),
+      upsert: vi.fn(),
+    },
   },
 }));
 
@@ -63,6 +93,7 @@ import { GET as adminPrivacyExportGET } from "@/app/api/admin/privacy/export/rou
 import { GET as adminReportsGET } from "@/app/api/admin/reports/route";
 import { GET as hodReportGET } from "@/app/api/hod/report/route";
 import { GET as studentExportGET } from "@/app/api/student/export/route";
+import { GET as studentReportGET } from "@/app/api/students/[id]/report/route";
 
 // Server actions
 import {
@@ -108,8 +139,30 @@ import {
 import {
   sendMentorReminderAction,
   updateEscalationStatusAction,
+  hodCreateDisciplineRecordAction,
+  hodUpdateDisciplineStatusAction,
+  hodAssignTaskAction,
+  hodAddFacultyNoteAction,
 } from "@/app/hod/actions";
 import { markAlertReadAction } from "@/app/mentor/actions";
+import {
+  mentorAssignTaskAction,
+  mentorAddFacultyNoteAction,
+  mentorUpdateStudentProfileAction,
+} from "@/app/mentor/students/[id]/mentor-ums-actions";
+import { respondMentorMeetingRequestAction } from "@/app/mentor/meetings/actions";
+import { respondHodMeetingRequestAction } from "@/app/hod/meetings/actions";
+import {
+  createMeetingRequestAction,
+  updateMyTaskStatusAction,
+} from "@/app/student/actions";
+import {
+  recordAcademicUpdateAction,
+  createDisciplineRecordAction,
+  updateDisciplineStatusAction,
+  createStudentTaskAction,
+  createFacultyNoteAction,
+} from "@/app/teacher/actions";
 import {
   createInterventionAction,
   updateInterventionStatusAction,
@@ -165,8 +218,8 @@ describe("Permission integration tests across all routes and server actions", ()
     mockPrisma.deletionRequest.create.mockResolvedValue({ id: "del-1" });
   });
 
-  describe("Mentors and Students receive 403 on ALL /admin and /hod API routes", () => {
-    const roles: Role[] = ["MENTOR", "STUDENT"];
+  describe("Mentors, Teachers, and Students receive 403 on ALL /admin and /hod API routes", () => {
+    const roles: Role[] = ["MENTOR", "TEACHER", "STUDENT"];
 
     for (const role of roles) {
       it(`${role} gets 403 on all /admin and /hod API route handlers`, async () => {
@@ -195,8 +248,8 @@ describe("Permission integration tests across all routes and server actions", ()
       });
     }
 
-    it("Mentor, HOD, and Admin get 403 on /api/student/export", async () => {
-      for (const role of ["MENTOR", "HOD", "ADMIN"] as Role[]) {
+    it("Mentor, Teacher, HOD, and Admin get 403 on /api/student/export", async () => {
+      for (const role of ["MENTOR", "TEACHER", "HOD", "ADMIN"] as Role[]) {
         setSession({ id: `u-${role}`, role, department: "CSE" });
         const res = await studentExportGET(
           new Request("http://localhost:3000/api/student/export")
@@ -206,8 +259,8 @@ describe("Permission integration tests across all routes and server actions", ()
     });
   });
 
-  describe("Mentors and Students are blocked from ALL /admin and /hod server actions", () => {
-    for (const role of ["MENTOR", "STUDENT"] as Role[]) {
+  describe("Mentors, Teachers, and Students are blocked from ALL /admin and /hod server actions", () => {
+    for (const role of ["MENTOR", "TEACHER", "STUDENT"] as Role[]) {
       it(`${role} is denied on all /admin server actions`, async () => {
         setSession({ id: `${role.toLowerCase()}-1`, role, department: "CSE" });
 
@@ -467,6 +520,414 @@ describe("Permission integration tests across all routes and server actions", ()
           responseNote: "Checking",
         })
       );
+    });
+  });
+
+  describe("Student A-to-Z PDF report route /api/students/[id]/report isolation", () => {
+    const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
+    const req = () => new Request("http://localhost:3000/api/students/target/report");
+
+    it("returns 403 for cross-mentor, cross-student, cross-department HOD, and unassigned cross-department Teacher", async () => {
+      // 1. Cross-mentor
+      setSession({ id: "mentor-A", role: "MENTOR", department: "CSE" });
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        role: "STUDENT",
+        mentorId: "mentor-B",
+        department: "CSE",
+      });
+      const rMentor = await studentReportGET(req(), ctx("student-B"));
+      expect(rMentor.status).toBe(403);
+
+      // 2. Cross-student
+      setSession({ id: "student-A", role: "STUDENT", department: "CSE" });
+      const rStudent = await studentReportGET(req(), ctx("student-B"));
+      expect(rStudent.status).toBe(403);
+
+      // 3. Cross-department HOD
+      setSession({ id: "hod-cse", role: "HOD", department: "CSE" });
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        role: "STUDENT",
+        mentorId: "mentor-ece",
+        department: "ECE",
+      });
+      const rHod = await studentReportGET(req(), ctx("student-ece"));
+      expect(rHod.status).toBe(403);
+
+      // 4. Unassigned cross-department Teacher
+      setSession({ id: "teacher-cse", role: "TEACHER", department: "CSE" });
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        role: "STUDENT",
+        mentorId: "mentor-ece",
+        department: "ECE",
+      });
+      mockPrisma.enrollment.findFirst.mockResolvedValueOnce(null);
+      const rTeacher = await studentReportGET(req(), ctx("student-ece"));
+      expect(rTeacher.status).toBe(403);
+    });
+  });
+
+  describe("Meeting request ownership & department isolation", () => {
+    it("blocks Mentor A (403) from responding to Mentor B's meeting request", async () => {
+      setSession({ id: "mentor-A", role: "MENTOR", department: "CSE" });
+      mockPrisma.meetingRequest.findUnique.mockResolvedValueOnce({
+        id: "req-mentor-b",
+        studentId: "student-B",
+        targetUserId: "mentor-B",
+        targetRole: "MENTOR",
+        topic: "Attendance Recovery",
+      });
+
+      await expectThrows403(() =>
+        respondMentorMeetingRequestAction({
+          requestId: "req-mentor-b",
+          status: "APPROVED",
+          scheduledDate: "2026-12-06T10:00",
+        })
+      );
+    });
+
+    it("blocks CSE HOD (403) from responding to ECE or another HOD's meeting request", async () => {
+      setSession({ id: "hod-cse", role: "HOD", department: "CSE" });
+      mockPrisma.meetingRequest.findUnique.mockResolvedValueOnce({
+        id: "req-ece",
+        studentId: "student-ece",
+        targetUserId: "hod-cse",
+        targetRole: "HOD",
+        topic: "CA / Exam Guidance",
+        student: { department: "ECE" },
+      });
+
+      await expectThrows403(() =>
+        respondHodMeetingRequestAction({
+          requestId: "req-ece",
+          status: "APPROVED",
+          scheduledDate: "2026-12-06T11:00",
+        })
+      );
+
+      mockPrisma.meetingRequest.findUnique.mockResolvedValueOnce({
+        id: "req-other-hod",
+        studentId: "student-cse",
+        targetUserId: "hod-other",
+        targetRole: "HOD",
+        topic: "CA / Exam Guidance",
+        student: { department: "CSE" },
+      });
+
+      await expectThrows403(() =>
+        respondHodMeetingRequestAction({
+          requestId: "req-other-hod",
+          status: "DECLINED",
+        })
+      );
+    });
+
+    it("blocks STUDENT and TEACHER (403) from responding to mentor/HOD meeting requests", async () => {
+      for (const role of ["STUDENT", "TEACHER"] as const) {
+        setSession({ id: `${role.toLowerCase()}-1`, role, department: "CSE" });
+
+        await expectThrows403(() =>
+          respondMentorMeetingRequestAction({
+            requestId: "req-1",
+            status: "COMPLETED",
+          })
+        );
+
+        await expectThrows403(() =>
+          respondHodMeetingRequestAction({
+            requestId: "req-1",
+            status: "COMPLETED",
+          })
+        );
+      }
+    });
+
+    it("blocks non-STUDENT roles (403) from calling createMeetingRequestAction", async () => {
+      for (const role of ["MENTOR", "TEACHER", "HOD", "ADMIN"] as const) {
+        setSession({ id: `${role.toLowerCase()}-1`, role, department: "CSE" });
+        await expectThrows403(() =>
+          createMeetingRequestAction({
+            targetRole: "MENTOR",
+            topic: "Test Topic",
+            message: "Should be rejected by RBAC",
+          })
+        );
+      }
+    });
+  });
+
+  describe("Teacher portal actions RBAC & scope isolation", () => {
+    it("blocks STUDENT, MENTOR, and HOD (403) from calling any app/teacher/actions server action", async () => {
+      for (const role of ["STUDENT", "MENTOR", "HOD"] as const) {
+        setSession({ id: `${role.toLowerCase()}-1`, role, department: "CSE" });
+
+        await expectThrows403(() =>
+          recordAcademicUpdateAction({
+            studentId: "stu-1",
+            subjectId: "sub-1",
+            period: "2026-11",
+            lecturesHeld: 10,
+            lecturesAttended: 8,
+            internalMarks: 70,
+            maxMarks: 100,
+            assignmentsSubmitted: 2,
+            assignmentsTotal: 2,
+          })
+        );
+
+        await expectThrows403(() =>
+          createDisciplineRecordAction({
+            studentId: "stu-1",
+            category: "UMC",
+            severity: "HIGH",
+            title: "Test UMC",
+            description: "Attempted unauthorized entry",
+          })
+        );
+
+        await expectThrows403(() =>
+          updateDisciplineStatusAction({
+            recordId: "disc-1",
+            status: "RESOLVED",
+          })
+        );
+
+        await expectThrows403(() =>
+          createStudentTaskAction({
+            studentId: "stu-1",
+            title: "Remedial Assignment",
+            dueDate: "2026-12-10",
+          })
+        );
+
+        await expectThrows403(() =>
+          createFacultyNoteAction({
+            studentId: "stu-1",
+            visibility: "MENTOR_AND_HOD",
+            title: "Attention Needed",
+            content: "Falling behind in practical labs.",
+          })
+        );
+      }
+    });
+
+    it("blocks a CSE TEACHER (403) from updating attendance, logging UMC, assigning a task, or adding a note for an unassigned ECE student", async () => {
+      setSession({ id: "teacher-cse", role: "TEACHER", department: "CSE" });
+
+      const setupCrossDeptStudent = () => {
+        mockPrisma.user.findUnique.mockResolvedValueOnce({
+          role: "STUDENT",
+          mentorId: "mentor-ece",
+          department: "ECE",
+        });
+        mockPrisma.enrollment.findFirst.mockResolvedValueOnce(null);
+      };
+
+      setupCrossDeptStudent();
+      await expectThrows403(() =>
+        recordAcademicUpdateAction({
+          studentId: "student-ece",
+          subjectId: "sub-ece",
+          period: "2026-11",
+          lecturesHeld: 12,
+          lecturesAttended: 9,
+          internalMarks: 65,
+          maxMarks: 100,
+          assignmentsSubmitted: 1,
+          assignmentsTotal: 2,
+        })
+      );
+
+      setupCrossDeptStudent();
+      await expectThrows403(() =>
+        createDisciplineRecordAction({
+          studentId: "student-ece",
+          category: "UMC",
+          severity: "CRITICAL",
+          title: "Unauthorized Case",
+          description: "Should fail cross-department check",
+        })
+      );
+
+      setupCrossDeptStudent();
+      await expectThrows403(() =>
+        createStudentTaskAction({
+          studentId: "student-ece",
+          title: "Cross-dept task",
+          dueDate: "2026-12-12",
+        })
+      );
+
+      setupCrossDeptStudent();
+      await expectThrows403(() =>
+        createFacultyNoteAction({
+          studentId: "student-ece",
+          visibility: "FACULTY_ONLY",
+          title: "Cross-dept note",
+          content: "Should fail cross-department check",
+        })
+      );
+    });
+  });
+
+  describe("Part 6 UMS actions RBAC & ownership isolation", () => {
+    it("blocks Student A (403) from updating Student B's StudentTask", async () => {
+      setSession({ id: "student-A", role: "STUDENT", department: "CSE" });
+      mockPrisma.studentTask.findUnique.mockResolvedValueOnce({
+        id: "task-b",
+        studentId: "student-B",
+        assignedById: "teacher-1",
+        title: "Lab Submission",
+        status: "PENDING",
+        student: { name: "Student B" },
+      });
+
+      await expectThrows403(() =>
+        updateMyTaskStatusAction({ taskId: "task-b", status: "COMPLETED" })
+      );
+      expect(mockPrisma.studentTask.update).not.toHaveBeenCalled();
+    });
+
+    it("blocks Mentor A (403) from mentorAssignTaskAction, mentorAddFacultyNoteAction, and mentorUpdateStudentProfileAction on Mentor B's student", async () => {
+      setSession({ id: "mentor-A", role: "MENTOR", department: "CSE" });
+
+      const setupOtherMentee = () => {
+        mockPrisma.user.findUnique.mockResolvedValueOnce({
+          role: "STUDENT",
+          mentorId: "mentor-B",
+          department: "CSE",
+        });
+      };
+
+      setupOtherMentee();
+      await expectThrows403(() =>
+        mentorAssignTaskAction({
+          studentId: "student-B",
+          title: "Submit report",
+          dueDate: "2026-12-10",
+        })
+      );
+
+      setupOtherMentee();
+      await expectThrows403(() =>
+        mentorAddFacultyNoteAction({
+          studentId: "student-B",
+          visibility: "MENTOR_AND_HOD",
+          title: "Check-in note",
+          content: "Should be denied for unassigned mentor.",
+        })
+      );
+
+      setupOtherMentee();
+      await expectThrows403(() =>
+        mentorUpdateStudentProfileAction({
+          studentId: "student-B",
+          residenceType: "HOSTELLER",
+          hostelName: "BH-1",
+        })
+      );
+    });
+
+    it("blocks CSE HOD (403) from HOD discipline, task, and note actions on an ECE student", async () => {
+      setSession({ id: "hod-cse", role: "HOD", department: "CSE" });
+
+      const setupEceStudent = () => {
+        mockPrisma.user.findUnique.mockResolvedValueOnce({
+          role: "STUDENT",
+          mentorId: "mentor-ece",
+          department: "ECE",
+        });
+      };
+
+      setupEceStudent();
+      await expectThrows403(() =>
+        hodCreateDisciplineRecordAction({
+          studentId: "student-ece",
+          category: "UMC",
+          severity: "HIGH",
+          title: "Cross-dept UMC",
+          description: "Must be rejected for ECE student.",
+        })
+      );
+
+      mockPrisma.disciplineRecord.findUnique.mockResolvedValueOnce({
+        id: "disc-ece",
+        studentId: "student-ece",
+        reportedById: "teacher-ece",
+        title: "Lab misconduct",
+        student: {
+          id: "student-ece",
+          name: "ECE Student",
+          mentorId: "mentor-ece",
+          department: "ECE",
+        },
+      });
+      setupEceStudent();
+      await expectThrows403(() =>
+        hodUpdateDisciplineStatusAction({
+          recordId: "disc-ece",
+          status: "RESOLVED",
+        })
+      );
+
+      setupEceStudent();
+      await expectThrows403(() =>
+        hodAssignTaskAction({
+          studentId: "student-ece",
+          title: "Cross-dept task",
+          dueDate: "2026-12-15",
+        })
+      );
+
+      setupEceStudent();
+      await expectThrows403(() =>
+        hodAddFacultyNoteAction({
+          studentId: "student-ece",
+          visibility: "MENTOR_AND_HOD",
+          title: "Cross-dept note",
+          content: "Must be rejected for ECE student.",
+        })
+      );
+    });
+
+    it("blocks STUDENT and TEACHER (403) from calling HOD discipline, task, and note actions", async () => {
+      for (const role of ["STUDENT", "TEACHER"] as const) {
+        setSession({ id: `${role.toLowerCase()}-1`, role, department: "CSE" });
+
+        await expectThrows403(() =>
+          hodCreateDisciplineRecordAction({
+            studentId: "stu-1",
+            category: "UMC",
+            severity: "HIGH",
+            title: "Blocked",
+            description: "Role is not HOD.",
+          })
+        );
+
+        await expectThrows403(() =>
+          hodUpdateDisciplineStatusAction({
+            recordId: "disc-1",
+            status: "RESOLVED",
+          })
+        );
+
+        await expectThrows403(() =>
+          hodAssignTaskAction({
+            studentId: "stu-1",
+            title: "Blocked task",
+            dueDate: "2026-12-15",
+          })
+        );
+
+        await expectThrows403(() =>
+          hodAddFacultyNoteAction({
+            studentId: "stu-1",
+            visibility: "FACULTY_ONLY",
+            title: "Blocked note",
+            content: "Role is not HOD.",
+          })
+        );
+      }
     });
   });
 });

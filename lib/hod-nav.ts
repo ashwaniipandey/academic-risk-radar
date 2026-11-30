@@ -6,6 +6,8 @@ export type HodActiveHref =
   | "/hod/mentors"
   | "/hod/unattended"
   | "/hod/escalations"
+  | "/hod/discipline"
+  | "/hod/meetings"
   | "/hod/impact"
   | "/hod/reports";
 
@@ -40,6 +42,18 @@ export function getHodNavItems(activeHref: HodActiveHref): PortalNavItem[] {
       href: "/hod/escalations",
       icon: "file",
       active: activeHref === "/hod/escalations",
+    },
+    {
+      label: "UMC & Discipline",
+      href: "/hod/discipline",
+      icon: "alert",
+      active: activeHref === "/hod/discipline",
+    },
+    {
+      label: "Meetings",
+      href: "/hod/meetings",
+      icon: "calendar",
+      active: activeHref === "/hod/meetings",
     },
     {
       label: "Impact",

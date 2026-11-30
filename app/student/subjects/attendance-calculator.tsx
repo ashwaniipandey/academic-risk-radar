@@ -6,25 +6,33 @@ import type { StudentSubjectRecord } from "@/lib/student/queries";
 
 interface Props {
   subjects: StudentSubjectRecord[];
+  defaultTarget?: number;
 }
 
-export function AttendanceCalculator({ subjects }: Props) {
+export function AttendanceCalculator({ subjects, defaultTarget = 75 }: Props) {
   const [subjectId, setSubjectId] = React.useState(subjects[0]?.subjectId ?? "");
   const [held, setHeld] = React.useState("");
   const [attended, setAttended] = React.useState("");
-  const [target, setTarget] = React.useState("75");
+  const [target, setTarget] = React.useState(String(defaultTarget));
   const [result, setResult] = React.useState<ReturnType<typeof calcLecturesNeeded> | null>(null);
 
-  // Pre-fill when subject changes
   React.useEffect(() => {
     const rec = subjects.find((s) => s.subjectId === subjectId);
-    if (rec) {
-      // We don't have total held in our data, but we can estimate from assignmentsTotal as a proxy
-      // — leave held blank for user to fill
+    if (
+      rec &&
+      rec.lecturesHeld != null &&
+      rec.lecturesHeld > 0 &&
+      rec.lecturesAttended != null
+    ) {
+      setHeld(String(rec.lecturesHeld));
+      setAttended(String(rec.lecturesAttended));
+      setResult(calcLecturesNeeded(rec.lecturesHeld, rec.lecturesAttended, defaultTarget));
+    } else {
       setHeld("");
       setAttended("");
+      setResult(null);
     }
-  }, [subjectId, subjects]);
+  }, [subjectId, subjects, defaultTarget]);
 
   function handleCalculate(e: React.FormEvent) {
     e.preventDefault();
@@ -39,11 +47,14 @@ export function AttendanceCalculator({ subjects }: Props) {
     <form onSubmit={handleCalculate} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">Subject</label>
+          <label htmlFor="calc-subject" className="text-xs font-medium text-muted-foreground">
+            Subject
+          </label>
           <select
+            id="calc-subject"
             value={subjectId}
             onChange={(e) => setSubjectId(e.target.value)}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="w-full rounded-xl border border-white/15 bg-[#09090B] px-3 py-2 text-sm text-[#F8F8FA] focus:outline-none focus:ring-2 focus:ring-[#ECF59B]"
           >
             {subjects.map((s) => (
               <option key={s.subjectId} value={s.subjectId}>
@@ -54,38 +65,47 @@ export function AttendanceCalculator({ subjects }: Props) {
           </select>
         </div>
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">Lectures held</label>
+          <label htmlFor="calc-held" className="text-xs font-medium text-muted-foreground">
+            Lectures held so far
+          </label>
           <input
+            id="calc-held"
             type="number"
             min="0"
             value={held}
             onChange={(e) => setHeld(e.target.value)}
             placeholder="e.g. 40"
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="w-full rounded-xl border border-white/15 bg-[#09090B] px-3 py-2 text-sm text-[#F8F8FA] focus:outline-none focus:ring-2 focus:ring-[#ECF59B]"
             required
           />
         </div>
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">Lectures attended</label>
+          <label htmlFor="calc-attended" className="text-xs font-medium text-muted-foreground">
+            Lectures attended
+          </label>
           <input
+            id="calc-attended"
             type="number"
             min="0"
             value={attended}
             onChange={(e) => setAttended(e.target.value)}
             placeholder="e.g. 28"
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="w-full rounded-xl border border-white/15 bg-[#09090B] px-3 py-2 text-sm text-[#F8F8FA] focus:outline-none focus:ring-2 focus:ring-[#ECF59B]"
             required
           />
         </div>
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">Target %</label>
+          <label htmlFor="calc-target" className="text-xs font-medium text-muted-foreground">
+            Target %
+          </label>
           <input
+            id="calc-target"
             type="number"
             min="0"
             max="100"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="w-full rounded-xl border border-white/15 bg-[#09090B] px-3 py-2 text-sm text-[#F8F8FA] focus:outline-none focus:ring-2 focus:ring-[#ECF59B]"
             required
           />
         </div>
@@ -93,7 +113,7 @@ export function AttendanceCalculator({ subjects }: Props) {
 
       <button
         type="submit"
-        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+        className="rounded-full bg-[#ECF59B] px-5 py-2 text-sm font-semibold text-[#09090B] hover:bg-white transition-colors"
       >
         Calculate
       </button>

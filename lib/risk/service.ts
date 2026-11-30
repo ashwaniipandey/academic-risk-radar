@@ -87,6 +87,8 @@ export async function recalculateStudent(
         select: {
           period: true,
           attendancePct: true,
+          lecturesHeld: true,
+          lecturesAttended: true,
           internalMarks: true,
           assignmentsSubmitted: true,
           assignmentsTotal: true,
@@ -105,15 +107,28 @@ export async function recalculateStudent(
     return null;
   }
 
-  const inputRecords = student.academicRecords.map((r) => ({
-    subjectName: r.subject.name,
-    subjectCode: r.subject.code,
-    period: r.period,
-    attendancePct: r.attendancePct,
-    internalMarks: r.internalMarks,
-    assignmentsSubmitted: r.assignmentsSubmitted,
-    assignmentsTotal: r.assignmentsTotal,
-  }));
+  const inputRecords = student.academicRecords.map((r) => {
+    const effectiveAttendancePct =
+      r.lecturesHeld != null &&
+      r.lecturesHeld > 0 &&
+      r.lecturesAttended != null
+        ? Math.round(
+            (Math.min(r.lecturesHeld, Math.max(0, r.lecturesAttended)) /
+              r.lecturesHeld) *
+              1000
+          ) / 10
+        : r.attendancePct;
+
+    return {
+      subjectName: r.subject.name,
+      subjectCode: r.subject.code,
+      period: r.period,
+      attendancePct: effectiveAttendancePct,
+      internalMarks: r.internalMarks,
+      assignmentsSubmitted: r.assignmentsSubmitted,
+      assignmentsTotal: r.assignmentsTotal,
+    };
+  });
 
   const result = computeRisk(inputRecords, settings);
   const previousLevel = student.riskScores[0]?.level ?? null;

@@ -8,6 +8,7 @@ const { auth } = NextAuth(authConfig);
 const ROLE_ROUTE_PREFIXES: Array<{ prefix: string; role: Role }> = [
   { prefix: "/student", role: "STUDENT" },
   { prefix: "/mentor", role: "MENTOR" },
+  { prefix: "/teacher", role: "TEACHER" },
   { prefix: "/hod", role: "HOD" },
   { prefix: "/admin", role: "ADMIN" },
 ];
@@ -18,6 +19,8 @@ function getRoleHome(role: Role): string {
       return "/student";
     case "MENTOR":
       return "/mentor";
+    case "TEACHER":
+      return "/teacher";
     case "HOD":
       return "/hod";
     case "ADMIN":
