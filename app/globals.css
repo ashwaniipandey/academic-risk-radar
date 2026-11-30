@@ -203,7 +203,8 @@
     }
     .radar-spin-outer,
     .radar-spin-middle,
-    .radar-pulse-core {
+    .radar-pulse-core,
+    .radar-progress-slide {
       animation: none !important;
     }
   }
@@ -249,4 +250,17 @@
 
 .radar-pulse-core {
   animation: pulseGlow 1.7s ease-in-out infinite;
+}
+
+@keyframes radarSlide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.radar-progress-slide {
+  animation: radarSlide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }

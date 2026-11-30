@@ -2,13 +2,13 @@ import { cn } from "@/lib/utils";
 
 interface RadarLoaderProps {
   label?: string;
+  /** Kept for caller compatibility; skeleton cards are intentionally omitted for a clean full-screen focus. */
   showSkeletons?: boolean;
   className?: string;
 }
 
 export function RadarLoader({
   label = "SYNCHRONIZING ACADEMIC RADAR...",
-  showSkeletons = false,
   className,
 }: RadarLoaderProps) {
   return (
@@ -17,21 +17,21 @@ export function RadarLoader({
       aria-live="polite"
       aria-label={label}
       className={cn(
-        "relative flex min-h-[60vh] w-full flex-col items-center justify-center overflow-hidden rounded-3xl bg-[#09090B] px-4 py-12 text-[#F8F8FA]",
+        "relative flex h-full min-h-screen w-full flex-col items-center justify-center bg-[#09090B] px-4 py-8 text-[#F8F8FA]",
         className
       )}
     >
-      {/* Ambient radar radial glow & subtle scanline backdrop */}
+      {/* Seamless full-screen ambient radial glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 backdrop-blur-xs"
+        className="pointer-events-none fixed inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(circle at center, rgba(236, 245, 155, 0.06) 0%, rgba(134, 239, 172, 0.025) 36%, transparent 70%), repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0px, rgba(255, 255, 255, 0.018) 1px, transparent 1px, transparent 4px)",
+            "radial-gradient(circle at center, rgba(236, 245, 155, 0.06) 0%, transparent 70%)",
         }}
       />
 
-      {/* 3D Gyroscopic Radar Spinner */}
+      {/* Centered 3D Gyroscopic Radar Spinner */}
       <div
         aria-hidden="true"
         className="perspective-1200 relative z-10 flex h-28 w-28 items-center justify-center"
@@ -71,36 +71,18 @@ export function RadarLoader({
         {label}
       </p>
 
-      {/* Optional shimmering Bento skeleton cards */}
-      {showSkeletons && (
+      {/* Sleek 180px pulsing/sliding progress track */}
+      <div
+        aria-hidden="true"
+        className="relative z-10 mt-4 h-1 w-[180px] overflow-hidden rounded-full bg-[#27272A]"
+      >
         <div
-          aria-hidden="true"
-          className="relative z-10 mt-10 grid w-full max-w-4xl gap-4 sm:grid-cols-3"
-        >
-          {[0, 1, 2].map((idx) => (
-            <div
-              key={idx}
-              className="animate-pulse space-y-3 rounded-2xl border border-[#27272A] bg-[#111116] p-5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="h-3 w-20 rounded-full bg-white/[0.08]" />
-                <div
-                  className={cn(
-                    "h-2.5 w-8 rounded-full",
-                    idx === 0
-                      ? "bg-[#ECF59B]/25"
-                      : idx === 1
-                        ? "bg-[#86EFAC]/25"
-                        : "bg-white/10"
-                  )}
-                />
-              </div>
-              <div className="h-7 w-24 rounded-xl bg-white/[0.08]" />
-              <div className="h-2.5 w-full rounded-full bg-white/[0.05]" />
-            </div>
-          ))}
-        </div>
-      )}
+          className="radar-progress-slide h-full w-1/2 rounded-full bg-[#ECF59B]"
+          style={{
+            boxShadow: "0 0 10px rgba(236, 245, 155, 0.5)",
+          }}
+        />
+      </div>
 
       <span className="sr-only">{label}</span>
     </div>

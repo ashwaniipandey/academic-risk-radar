@@ -5,5 +5,5 @@ export function PortalSkeleton({
 }: {
   label?: string;
 }) {
-  return <RadarLoader label={label} showSkeletons />;
+  return <RadarLoader label={label} />;
 }
