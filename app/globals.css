@@ -62,6 +62,7 @@
 }
 
 :root {
+  color-scheme: dark;
   --background: #09090b;
   --foreground: #f8f8fa;
   --card: #131318;
@@ -130,6 +131,25 @@
   }
   html {
     @apply font-sans;
+    color-scheme: dark;
+  }
+  select,
+  input[type="date"],
+  input[type="datetime-local"],
+  input[type="time"] {
+    color-scheme: dark;
+  }
+  select option,
+  select optgroup {
+    background-color: #111116;
+    color: #fafafa;
+  }
+  select option:checked {
+    background-color: #27272a;
+    color: #ecf59b;
+  }
+  select option:disabled {
+    color: #71717a;
   }
   :focus-visible {
     outline: 2px solid var(--ring);

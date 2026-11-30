@@ -1,50 +1,63 @@
 # Academic Risk Radar — User Guide
 
-Quick step-by-step instructions for each role.
+Step-by-step instructions for all **5 roles** (`STUDENT`, `MENTOR`, `TEACHER`, `HOD`, `ADMIN`) in the Obsidian + Pastel Bento UMS & Early Warning portal.
 
 ---
 
 ## Student
 
-1. **Sign in**: Open `/login` and sign in with your university email and password.
-2. **First login with a temporary password**: If an admin created your account or reset your password, you will be redirected to `/change-password` to set a new password (minimum `10` characters, different from the temporary one) before accessing your dashboard.
-3. **Check your status (`/student`)**: View your current risk badge (`LOW`, `MEDIUM`, `HIGH`), score, plain-language reasons, supportive suggestions, and 6-month progress chart.
-4. **Review subjects (`/student/subjects`)**: Check attendance and internal marks per subject, and use the **Attendance Calculator** to see how many classes are needed to reach your target percentage.
-5. **Complete your Action Plan (`/student/action-plan`)**: Read shared notes from your mentor and tick off tasks as you finish them.
-6. **Manage meetings (`/student/meetings`)**: Check scheduled meetings or request a meeting with your mentor.
-7. **Alerts, password & privacy**: Use the header bell to mark mentor alerts read (or **Mark all as read**), use **Change password** in the header (`/account/password`) anytime, and open `/student/privacy` to see who viewed your data, download your records (`JSON`/`CSV`), or request account deletion.
+1. **Sign in (`/login`)**: Sign in with your university email and password. New/reset accounts are gated at `/change-password` until you set a new password (`>= 10` characters, different from your temporary password).
+2. **Dashboard (`/student`)**: Check your latest risk level (`LOW`, `MEDIUM`, `HIGH`), weighted drivers in plain language, supportive guidance, and 6-month risk trend chart.
+3. **Subjects & Lecture Attendance (`/student/subjects`)**: Review overall aggregate attendance (`lecturesAttended / lecturesHeld`), per-subject SAFE/WARNING/CRITICAL status bands, internal marks, grades, and the **Attendance Calculator** showing exact classes needed (or skippable) for your target percentage.
+4. **Action Plan, Tasks & Shared Notes (`/student/action-plan`)**:
+   - Update **Assigned Faculty & Mentor Tasks** between `Pending`, `In Progress`, and `Completed` (completing a task notifies the assigner).
+   - Tick off **Mentor Intervention Action Items**.
+   - Read **Shared Notes** explicitly marked `SHARED_WITH_STUDENT` by faculty, mentors, or your HOD (private internal notes are never exposed).
+5. **Two-Way Meeting Requests (`/student/meetings`)**:
+   - Choose **My Mentor** or **Department HOD**, pick or enter a topic, set an optional preferred date/time, and send your request.
+   - Track live request statuses (`Pending`, `Approved`, `Rescheduled`, `Declined`, `Completed`) with confirmed schedule & venue/meeting link, alongside scheduled mentor interventions.
+6. **Alerts, Password & Privacy (`/account/password`, `/student/privacy`)**: Use the header bell to mark alerts read, change your password anytime, audit who viewed your 360° profile or downloaded reports, export your data (`JSON`/`CSV`), or submit a deletion request.
 
 ---
 
 ## Mentor
 
-1. **Sign in (`/mentor`)**: Review your **My Students** risk counts, **Needs Attention** queue (High-risk mentees without contact in the last 7 days), **Unread Alerts**, **Overdue Follow-ups**, and **Meetings Today**. (Change temporary passwords at `/change-password` on first login, or anytime via **Change password** in the header.)
-2. **Manage alerts**: Click **Mark read** on the dashboard card or open the header bell to mark individual alerts read or **Mark all as read**.
-3. **Browse mentees (`/mentor/students`)**: Search by name/email or filter by risk level, then click a student to open `/mentor/students/[id]`.
-4. **Log an intervention (`/mentor/students/[id]`)**:
-   - Select the intervention type, meeting date, status (`OPEN`, `IN_PROGRESS`, `RESOLVED`), and outcome (`IMPROVED`, `NO_CHANGE`, `ESCALATED`).
-   - Add **Private Notes** (faculty/admin only) and **Shared Notes** (visible to the student).
-   - Add **Action Items** with due dates and set a follow-up date.
-5. **Escalate a case**: From an intervention record, choose **Escalate** (`HOD` or `COUNSELLING` / Admin) with a reason—this creates a pending escalation and sends an alert to your department HOD (or Admin).
-6. **Send bulk reminders (`/mentor/interventions`)**: Filter interventions and send bulk reminder alerts to multiple selected students at once.
+1. **Mentor Today (`/mentor`)**: Review your mentee risk breakdown, **Needs Attention** queue (High-risk mentees with no contact in 7 days), **Unread Alerts**, **Overdue Follow-ups**, **Meetings Today**, and **Pending Meeting Requests**.
+2. **Priority Queue (`/mentor/students`)**: Search by name, email, or registration number (`regNo`) and inspect **Overall Attendance %** (`attended/held`), **CGPA**, **Residence pill** (`Hosteller` / `Day Scholar`), and coral **UMC / Discipline** badges at a glance.
+3. **A-to-Z Student 360° Profile & PDF (`/mentor/students/[id]`)**:
+   - View identity/guardian/hostel details, semester TGPA/backlog history, lecture-wise attendance, risk trend, UMC/discipline records, tasks, and faculty notes, or click **Download A-to-Z PDF Report**.
+   - Use **UMS Tasks, Notes & Student Profile** to assign `StudentTask`s, send scoped notes (`MENTOR_AND_HOD` alerts HOD, `SHARED_WITH_STUDENT` alerts student), or update the student's A-to-Z profile (`regNo`, section, batch, CGPA, hostel/room, guardian contacts).
+   - Use **Interventions** to log sessions with **Private Notes** (faculty/HOD/admin only), **Shared Notes**, action items, follow-up dates, or **Escalate** cases (`HOD` / `COUNSELLING`).
+4. **Meeting Requests Inbox (`/mentor/meetings`)**: Filter mentee requests by status and **Approve & Schedule** (with date/time + venue/link), **Reschedule**, **Decline**, or **Mark Completed**.
+5. **Bulk Reminders (`/mentor/interventions`)**: Filter interventions and send bulk alert reminders to up to 50 selected mentees at once.
+
+---
+
+## Teacher / Faculty
+
+1. **Faculty Overview (`/teacher`)**: View assigned classes count, scoped student count, High-risk students, active UMC/discipline cases, recent assigned tasks, and authored notes.
+2. **My Classes (`/teacher/classes`)**: Switch between your assigned `TeacherSubject` classes (or department subjects if unassigned) and click **Update Attendance & Marks** on any student to enter `lecturesHeld`, `lecturesAttended` (with live attendance `%` preview), `internalMarks`, `maxMarks`, `grade`, and assignments—automatically recalculating the student's risk score.
+3. **Students Directory (`/teacher/students`)**: Filter scoped students (own department or enrolled in your assigned subjects) by search text, risk level, or **Active UMC / Discipline Only**, then open any student's full **A-to-Z 360° Profile** + PDF export (`/teacher/students/[id]`) with quick tabs to log UMC, assign tasks, or flag the mentor.
+4. **UMC & Discipline Registry (`/teacher/discipline`)**: Filter cases by category (`UMC`, `DISCIPLINE`, `ATTENDANCE_WARNING`, `MISCONDUCT`) or status, click **Log New Case** (UMC, High, and Critical cases automatically alert both Mentor and Department HOD), and update cases you reported (`ACTIVE` → `UNDER_REVIEW` → `RESOLVED`).
+5. **Tasks & Faculty Notes (`/teacher/tasks-notes`)**: Assign coursework/remediation tasks (`StudentTask`) and write visibility-scoped `FacultyNote`s (`MENTOR_AND_HOD`, `FACULTY_ONLY`, or `SHARED_WITH_STUDENT`).
 
 ---
 
 ## Head of Department (HOD)
 
-1. **Overview (`/hod`)**: View your department's risk distribution, month-over-month deltas, and 6-month High-risk trend.
-2. **Attendance Heatmap (`/hod/heatmap`)**: Spot subjects and semesters with low average attendance across your department.
-3. **Mentors (`/hod/mentors`)**: Review mentor caseloads and High-risk student counts inside your department.
-4. **Unattended Cases (`/hod/unattended`)**: Identify High-risk students with no intervention in the last 14 days and send a one-click reminder alert to their mentor.
-5. **Escalations (`/hod/escalations`)**: Watch the header bell for incoming escalation alerts, then mark escalations **Acknowledged** or **Resolved** with a response note (automatically notifying the mentor).
-6. **Impact & Reports (`/hod/impact`, `/hod/reports`)**: Inspect 30/60/90-day matched impact analysis for your department and download the monthly department **PDF** report.
+1. **Overview (`/hod`)**: Monitor department risk counts, month-over-month deltas, 6-month High-risk trend, **Active UMC / Discipline Cases**, and **Pending Meeting Requests**.
+2. **Department Analytics (`/hod/heatmap`, `/hod/mentors`, `/hod/unattended`)**: Spot weak subjects/semesters on the attendance heatmap, balance mentor caseloads, and send one-click reminders for High-risk students unattended for 14+ days.
+3. **Escalations & Meeting Requests (`/hod/escalations`, `/hod/meetings`)**: Acknowledge/resolve mentor escalations with notes and schedule or respond to direct student meeting requests within your department.
+4. **UMC & Discipline Oversight (`/hod/discipline`)**: Review all department UMC/discipline cases, log department-level cases, and resolve/update any department case (automatically alerting the reporting teacher and student mentor).
+5. **Student 360° & Quick Actions (`/hod/students/[id]`)**: Inspect full student 360° profiles (including read-only private mentor notes), download A-to-Z PDF reports, and log UMC, assign tasks, or add notes directly.
+6. **Impact & Monthly Reports (`/hod/impact`, `/hod/reports`)**: Inspect 30/60/90-day matched-control impact analysis and download the monthly department **PDF** report.
 
 ---
 
 ## Admin
 
-1. **Overview (`/admin`)**: Check active users by role, risk breakdown, last risk job status, pending escalations, and failed imports in the last 7 days.
-2. **Manage Users (`/admin/users`)**: Create users or reset passwords (both generate a one-time temporary password and set `mustChangePassword = true`), edit roles/departments, deactivate accounts, bulk-assign mentors, and send invite links. Ensure department names are spelled identically (e.g., all lowercase `"cse"`).
-3. **Import Data (`/admin/import`)**: Download sample CSV templates or upload CSV/Excel files (`STUDENTS`, `SUBJECTS`, `ENROLLMENTS`, `ACADEMIC_RECORDS`, `OUTCOMES`), run **Dry Run** validation, execute imports tagged `DEMO`, `UCI`, or `LPU` (new imported students start with `mustChangePassword = true`), or delete test batches by source.
-4. **Risk Engine (`/admin/risk`)**: Edit factor weights (must sum to `100%`), thresholds, attendance limit, and pass mark; run **What-if simulation** before saving; restore previous `SettingHistory` versions; and click **Recalculate now**.
-5. **Platform Governance**: Monitor header escalation alerts, institution-wide impact (`/admin/impact`), email templates & digests (`/admin/notifications`), privacy/deletion requests (`/admin/privacy`), model validation (`/admin/validation`), health (`/admin/health`), audit log (`/admin/audit`), reports (`/admin/reports`), jobs (`/admin/jobs`), and calendar windows (`/admin/calendar`).
+1. **Overview (`/admin`)**: Monitor active users across all 5 roles, risk distribution, background risk jobs, pending escalations, and import health.
+2. **Users, Mentors & Teacher Subjects (`/admin/users`)**: Create users (including `TEACHER` accounts), assign students to mentors in bulk, map faculty to subjects via `TeacherSubject` assignments, reset passwords, deactivate accounts, and send invite links. Keep department names spelled identically everywhere.
+3. **Bulk Import Centre (`/admin/import`)**: Download templates or upload CSV/XLSX files across all **7** supported types (`STUDENTS`, `SUBJECTS`, `ENROLLMENTS`, `ACADEMIC_RECORDS`, `OUTCOMES`, `STUDENT_PROFILES`, `SEMESTER_RESULTS`), run **Dry Run** validation, execute imports tagged `DEMO`, `UCI`, or `LPU`, or purge test batches by source.
+4. **Risk Engine (`/admin/risk`)**: Tune weights (`35%` Attendance / `30%` Marks / `20%` Assignments / `15%` Trend), pass mark, attendance limit, and thresholds; preview via **What-if simulation**; restore `SettingHistory` versions; and trigger **Recalculate now**.
+5. **Governance & Reports**: Manage institution-wide impact (`/admin/impact`), email templates & digests (`/admin/notifications`), privacy/deletion anonymisation (`/admin/privacy`), model validation (`/admin/validation`), health (`/admin/health`), audit log (`/admin/audit`), Excel/PDF reports (`/admin/reports`), jobs (`/admin/jobs`), and calendar windows (`/admin/calendar`).

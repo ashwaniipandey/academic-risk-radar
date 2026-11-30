@@ -1,6 +1,6 @@
 # Academic Risk Radar
 
-**Spot academic risk early, guide every mentoring conversation, and measure whether interventions actually help.**
+**Spot academic risk early, connect faculty and mentors on one student 360° record, and measure whether interventions actually help.**
 
 ![Next.js](https://img.shields.io/badge/Next.js-16.4-000000?style=flat-square&logo=nextdotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -10,7 +10,7 @@
 ![Vitest](https://img.shields.io/badge/Vitest-5.1-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-Ready-000000?style=flat-square&logo=vercel)
 
-**Why this exists:** In most colleges, academic struggle is noticed only after a student fails an exam or drops out because attendance logs, internal marks, and assignment counts live in disconnected spreadsheets. Academic Risk Radar turns those records into transparent risk scores, structured mentoring plans, strict student privacy controls, and 30/60/90-day outcome tracking in one formal university portal.
+**Why this exists:** In most colleges, academic struggle is noticed only after a student fails an exam or drops out because attendance logs, internal marks, UMC/discipline incidents, and mentoring follow-ups live in disconnected spreadsheets. Academic Risk Radar turns those records into explainable early-warning risk scores, lecture-accurate attendance tracking, a unified A-to-Z Student 360° profile with one-click PDF reports, two-way meeting requests, and 30/60/90-day matched-control impact analysis inside one role-scoped university portal.
 
 ---
 
@@ -38,40 +38,37 @@
 
 ## Product Overview
 
-- **Problem:** Warning signs appear weeks before finals—falling attendance, low internal test scores, missed lab assignments—but faculty lack a shared early-warning workflow and have no way to verify whether mentoring reduced risk over time.
-- **Solution:** A role-scoped early-warning portal where administrators import institutional CSV/Excel records, configurable deterministic rules calculate explainable risk scores, mentors run structured interventions with action checklists, students view supportive guidance and privacy logs, and department heads monitor trends and matched-comparison impact.
-- **Who it is for:** College students, faculty mentors, Heads of Department (HODs), and academic IT administrators.
+- **Problem:** Warning signs appear weeks before finals—falling lecture attendance, low internal marks, missed assignments, hostel/personal issues, or UMC/discipline incidents—but faculty, mentors, and HODs lack a shared workflow and cannot verify whether interventions improved outcomes.
+- **Solution:** A 5-role university early-warning and UMS platform where administrators bulk-import CSV/XLSX records (`STUDENTS`, `SUBJECTS`, `ENROLLMENTS`, `ACADEMIC_RECORDS`, `OUTCOMES`, `STUDENT_PROFILES`, `SEMESTER_RESULTS`), subject teachers record lecture-wise attendance, marks, UMC cases, tasks, and faculty notes, mentors manage A-to-Z Student 360° profiles and structured interventions, students track tasks, exact lecture attendance, and Mentor/HOD meeting requests, and HODs oversee department risk, discipline, and matched-control impact.
+- **Who it is for:** College students, subject teachers/faculty, faculty mentors, Heads of Department (HODs), and academic IT administrators.
 
 | Metric (Verified in Repo) | Count |
 | --- | --- |
-| User Roles | **4** (`STUDENT`, `MENTOR`, `HOD`, `ADMIN`) |
-| Role Dashboards | **4** dedicated portals (`/student`, `/mentor`, `/hod`, `/admin`) |
-| App Routes | **50** (**40** page routes + **10** API route handlers) |
-| Prisma Data Models | **21** models |
-| Automated Tests | **31** test files (**126** passing Vitest tests) |
+| User Roles | **5** (`STUDENT`, `MENTOR`, `TEACHER`, `HOD`, `ADMIN`) |
+| Role Dashboards | **5** dedicated portals (`/student`, `/mentor`, `/teacher`, `/hod`, `/admin`) |
+| App Routes | **61** (**50** page routes + **11** API route handlers) |
+| Prisma Data Models | **28** models |
+| Automated Tests | **34** test files (**168** passing Vitest tests) |
 
 ---
 
 ## Feature Matrix
 
-| Capability | Student | Mentor | HOD | Admin |
-| --- | --- | --- | --- | --- |
-| Risk score, level badge & plain-language reasons | Self only | Assigned mentees | Own department (aggregate & detail) | All students |
-| 6-month risk trend chart | Self only | Student detail | Department High-risk trend | Reports & validation |
-| Attendance calculator & subject breakdown | Yes (`/student/subjects`) | View in student detail | Subject x semester heatmap | — |
-| Interventions, action items & follow-ups | View shared notes, tick tasks | Create, edit, resolve, escalate | Monitor unattended cases | Impact view |
-| Private vs. shared mentor notes | Sees shared notes only | Writes both | Views both (own dept) | Views both |
-| Escalations to HOD / Counselling | — | Escalate intervention | Acknowledge / Resolve | View & receive fallback alerts |
-| Bulk student reminder alerts | — | Yes (`/mentor/interventions`) | Send mentor reminders | — |
-| Header alert bell (`Mark read` / `Mark all`) | Yes | Yes | Yes | Yes |
-| Meetings & meeting requests | View & request (`/student/meetings`) | Schedule via interventions | — | — |
-| 30/60/90-day matched impact analysis | — | — | Own department (`/hod/impact`) | All departments + filter (`/admin/impact`) |
-| PDF / Excel / JSON / CSV exports | Self data (`JSON`/`CSV`) | — | Monthly PDF (`/hod/reports`) | Institution PDF/Excel, Audit CSV |
-| Who-viewed-my-data log & deletion request | View & request (`/student/privacy`) | Logged on read | Logged on read | Approve/anonymise & cleanup |
-| Bulk CSV/Excel import & delete-by-source | — | — | — | Yes (`/admin/import`) |
-| Risk model weights & what-if simulation | — | — | — | Yes (`/admin/risk`) |
-| Email templates, digests & invites | — | Weekly digest recipient | — | Yes (`/admin/notifications`, `/admin/users`) |
-| Forced password change & account password | Yes | Yes | Yes | Yes |
+| Capability | Student | Mentor | Teacher | HOD | Admin |
+| --- | --- | --- | --- | --- | --- |
+| Explainable 4-factor risk score & 6-month trend | Self only | Assigned mentees | Scope students | Own dept | All students |
+| Lecture-wise & overall aggregate attendance (`computeSubjectAttendance` / `computeOverallAttendance`) | Self (`/student/subjects`) | Queue & 360° profile | Class entry (`/teacher/classes`) | Dept heatmap (`/hod/heatmap`) | All profiles |
+| A-to-Z Student 360° profile & one-click PDF (`/api/students/[id]/report`) | — | Yes (`/mentor/students/[id]`) | Yes (`/teacher/students/[id]`) | Yes (`/hod/students/[id]`) | Yes (`/admin/students/[id]`) |
+| UMC & Discipline tracker | View own records in profile/PDF | Queue badge & 360° view | Log & update own (`/teacher/discipline`) | Dept oversight & resolve (`/hod/discipline`) | Full visibility |
+| Two-way Meeting Requests (`Mentor` / `Dept HOD`) | Request & track (`/student/meetings`) | Approve / Reschedule / Decline (`/mentor/meetings`) | — | Approve / Reschedule / Decline (`/hod/meetings`) | — |
+| Assigned `StudentTask` & `ActionItem` checklists | Update status & tick (`/student/action-plan`) | Assign tasks & action items | Assign tasks (`/teacher/tasks-notes`) | Assign tasks (`/hod/students/[id]`) | — |
+| Scoped `FacultyNote` (`FACULTY_ONLY`, `MENTOR_AND_HOD`, `SHARED_WITH_STUDENT`) | Sees `SHARED_WITH_STUDENT` only | Read & write | Read & write | Dept read & write | Read & write |
+| Interventions, private/shared notes & escalations | Sees `sharedNotes` only | Create, edit, resolve, escalate | Never sees `Intervention.notes` | Read-only + resolve escalations | Impact & audit |
+| Matched-control 30/60/90-day impact analysis | — | — | — | Own department (`/hod/impact`) | All depts (`/admin/impact`) |
+| Bulk CSV/XLSX import (`7` types) & delete-by-source | — | — | — | — | Yes (`/admin/import`) |
+| Teacher–Subject mappings & user administration | — | — | Assigned via Admin | — | Yes (`/admin/users`) |
+| Risk weights (`35/30/20/15`), what-if simulation & history | — | — | — | — | Yes (`/admin/risk`) |
+| Who-viewed-my-data audit log, self export (`JSON`/`CSV`) & deletion requests | View & request (`/student/privacy`) | Logged on read | Logged on read | Logged on read | Approve/anonymise (`/admin/privacy`) |
 
 ---
 
@@ -79,13 +76,13 @@
 
 ```mermaid
 flowchart LR
-  Browser["Browser (Student / Mentor / HOD / Admin)"] --> Proxy["proxy.ts (Auth.js JWT + mustChangePassword Gate)"]
+  Browser["Browser (Student / Mentor / Teacher / HOD / Admin)"] --> Proxy["proxy.ts (Auth.js JWT + mustChangePassword Gate)"]
   Proxy --> AppRouter["Next.js App Router Pages & Client UI"]
   AppRouter --> Actions["Server Actions & API Route Handlers"]
   Actions --> RateLimit["lib/rate-limit.ts (DB RateLimit)"]
   Actions --> Perms["lib/permissions.ts (Role & Scope Checks)"]
   Perms --> Audit["lib/audit.ts (AuditLog)"]
-  Actions --> Domain["Domain Engines (Risk, Impact, Import, PDF/Excel)"]
+  Actions --> Domain["Domain Engines (Risk, Attendance, Impact, Import, PDF/Excel)"]
   Domain --> Prisma["Prisma ORM"]
   Prisma --> Neon[("Neon PostgreSQL")]
   Actions --> Resend["Resend Email API (lib/email.ts)"]
@@ -99,36 +96,41 @@ academic-risk-radar/
 ├── app/
 │   ├── account/password/      # Voluntary password change for all signed-in roles
 │   ├── actions/               # Shared server actions (logout, unified alerts, password change)
-│   ├── admin/                 # Admin portal (users, import, risk, impact, notifications, audit, privacy, reports)
-│   ├── api/                   # REST endpoints (auth, exports, PDF/Excel reports, cron jobs)
-│   ├── change-password/       # Forced password-change page for temporary passwords
+│   ├── admin/                 # Admin portal (users, TeacherSubject mapping, import, risk, impact, privacy, audit, reports)
+│   ├── api/                   # REST endpoints (auth, student exports, A-to-Z PDF report, HOD/Admin reports, cron jobs)
+│   ├── change-password/       # Forced password-change gate for temporary passwords
 │   ├── forgot-password/       # Public forgot-password token request flow
-│   ├── hod/                   # HOD department portal (overview, heatmap, mentors, unattended, escalations, impact, reports)
+│   ├── hod/                   # HOD portal (overview, heatmap, mentors, unattended, escalations, discipline, meetings, impact, reports)
 │   ├── login/                 # Credentials sign-in screen
-│   ├── mentor/                # Mentor portal (dashboard, student queue, student detail, interventions)
+│   ├── mentor/                # Mentor portal (dashboard, queue, 360° profile/UMS panel, interventions, meetings)
 │   ├── set-password/[token]/  # One-time token password setup (invites & resets)
-│   ├── student/               # Student portal (dashboard, subjects, action plan, meetings, privacy)
-│   ├── globals.css            # Warm cream + indigo theme tokens, shadows, card & nav utilities
-│   └── page.tsx               # Public landing page with Suspense-wrapped auth-aware navbar
-├── components/                # Shared UI (PortalShell, AlertBell, ChangePasswordForm, landing, impact, shadcn/ui)
+│   ├── student/               # Student portal (dashboard, subjects, action plan + tasks/notes, meetings, privacy)
+│   ├── teacher/               # Teacher portal (overview, classes/marks entry, students, UMC & discipline, tasks & notes)
+│   ├── globals.css            # Locked Obsidian + Pastel Bento tokens (#09090B canvas, #ECF59B primary accent)
+│   └── page.tsx               # Public landing page (Hero bento, 3D radar background, workflow, role showcase, footer)
+├── components/                # Shared UI (PortalShell, StudentFullProfile, MeetingRequestsInbox, AlertBell, landing, impact, ui)
 ├── docs/                      # USER_GUIDE.md and DEMO_SCRIPT.md
 ├── lib/
 │   ├── admin/                 # Audit query, calendar, privacy helpers, reports, risk-settings, validation
-│   ├── hod/                   # Department queries, calculations, PDF generator
-│   ├── impact/                # Pure 30/60/90-day comparison matching & queries
-│   ├── import/                # CSV/Excel parser, dry-run validator, batch executor, sample templates
+│   ├── hod/                   # Department queries, heatmap/workload calculations, PDF generator
+│   ├── impact/                # Pure 30/60/90-day matched-control comparison & queries
+│   ├── import/                # CSV/XLSX parser, 7-type dry-run validator, batch executor, sample templates
+│   ├── meetings/              # Two-way meeting request validation, target resolution & service helpers
 │   ├── mentor/                # Overdue/contact flags, intervention validation, scoped queries
-│   ├── risk/                  # Pure risk scoring engine & recalculation service
-│   ├── student/               # Student-only scoped queries
+│   ├── risk/                  # Pure 4-factor risk scoring engine & recalculation service
+│   ├── student/               # Student-only scoped queries (shared notes & tasks filtered server-side)
+│   ├── students/              # Unified A-to-Z full-profile loader, note visibility filter & PDF generator
+│   ├── teacher/               # Teacher-scoped queries & Zod validation schemas
+│   ├── attendance.ts          # Pure lecture-wise & overall aggregate attendance engine
 │   ├── audit.ts               # Immutable AuditLog writer
 │   ├── email.ts               # Resend wrapper, template interpolation, EmailLog
-│   ├── password.ts            # Argon2 temporary password generator
+│   ├── password.ts            # Argon2 password hashing & temporary password generator
 │   ├── password-token.ts      # Single-use SHA-256 hashed reset/invite tokens
-│   ├── permissions.ts         # Central server-side RBAC & tenant isolation
+│   ├── permissions.ts         # Central server-side RBAC & tenant/subject isolation
 │   ├── rate-limit.ts          # PostgreSQL-backed rate limiter
 │   └── suggestions.ts         # Deterministic student guidance templates
 ├── prisma/
-│   ├── schema.prisma          # 21 database models
+│   ├── schema.prisma          # 28 database models
 │   └── migrations/            # Versioned SQL migrations
 ├── scripts/
 │   └── create-admin.ts        # CLI bootstrap for the initial Admin user
@@ -143,174 +145,64 @@ academic-risk-radar/
 
 ```mermaid
 erDiagram
+  USER ||--o| STUDENT_PROFILE : "has"
+  USER ||--o{ SEMESTER_RESULT : "earns"
   USER ||--o{ USER : "mentors"
+  USER ||--o{ TEACHER_SUBJECT : "teaches"
+  SUBJECT ||--o{ TEACHER_SUBJECT : "assigned"
   USER ||--o{ ENROLLMENT : "enrolls"
   SUBJECT ||--o{ ENROLLMENT : "has"
-  USER ||--o{ ACADEMIC_RECORD : "has"
-  SUBJECT ||--o{ ACADEMIC_RECORD : "records"
+  USER ||--o{ ACADEMIC_RECORD : "records"
+  SUBJECT ||--o{ ACADEMIC_RECORD : "for"
   USER ||--o{ RISK_SCORE : "scored"
   USER ||--o{ INTERVENTION : "receives"
   USER ||--o{ INTERVENTION : "conducts"
   INTERVENTION ||--o{ ACTION_ITEM : "contains"
   INTERVENTION ||--o{ ESCALATION : "escalates"
-  USER ||--o{ ESCALATION : "sends"
+  USER ||--o{ DISCIPLINE_RECORD : "subject_of"
+  USER ||--o{ MEETING_REQUEST : "requests"
+  USER ||--o{ STUDENT_TASK : "assigned_to"
+  USER ||--o{ FACULTY_NOTE : "about"
   USER ||--o{ ALERT : "receives"
-  USER ||--o{ ALERT : "about"
-  USER ||--o{ IMPORT_JOB : "runs"
   USER ||--o{ AUDIT_LOG : "actors"
-  USER ||--o{ SETTING_HISTORY : "changes"
-  USER ||--o{ EMAIL_LOG : "receives"
-  USER ||--o{ PASSWORD_TOKEN : "owns"
-  USER ||--o{ DELETION_REQUEST : "requests"
-  USER ||--o{ DELETION_REQUEST : "decides"
-  USER ||--o{ STUDENT_OUTCOME : "records"
-
-  USER {
-    string id PK
-    string email UK
-    Role role
-    string department
-    string mentorId FK
-    boolean mustChangePassword
-    boolean active
-    DataSource source
-  }
-  SUBJECT {
-    string id PK
-    string code UK
-    string department
-    DataSource source
-  }
-  ACADEMIC_RECORD {
-    string id PK
-    string studentId FK
-    string subjectId FK
-    string period
-    float attendancePct
-    float internalMarks
-    int assignmentsSubmitted
-    int assignmentsTotal
-    DataSource source
-  }
-  RISK_SCORE {
-    string id PK
-    string studentId FK
-    float score
-    RiskLevel level
-    json reasons
-    string modelVersion
-    datetime createdAt
-  }
-  INTERVENTION {
-    string id PK
-    string studentId FK
-    string mentorId FK
-    string type
-    datetime meetingDate
-    string notes
-    string sharedNotes
-    InterventionStatus status
-    InterventionOutcome outcome
-    float baselineRisk
-  }
-  ACTION_ITEM {
-    string id PK
-    string interventionId FK
-    string title
-    datetime dueDate
-    boolean done
-  }
-  ALERT {
-    string id PK
-    string userId FK
-    string studentId FK
-    string message
-    boolean read
-  }
-  ESCALATION {
-    string id PK
-    string interventionId FK
-    string fromId FK
-    Role toRole
-    string status
-  }
-  SETTING {
-    string key PK
-    json value
-  }
-  RATE_LIMIT {
-    string key PK
-    int count
-    datetime lockedUntil
-  }
 ```
 
-Standalone operational tables also present in [prisma/schema.prisma](file:///c:/Projects/academic-risk-radar/prisma/schema.prisma): `AcademicCalendar`, `JobRun`, `NotificationTemplate`, `SettingHistory`, `ImportJob`, `AuditLog`, `EmailLog`, `PasswordToken`, `DeletionRequest`, `StudentOutcome`, and `RateLimit`.
+All **28** models in [prisma/schema.prisma](file:///c:/Projects/academic-risk-radar/prisma/schema.prisma):
+- **Identity & Academic Structure:** `User`, `Subject`, `TeacherSubject`, `Enrollment`, `StudentProfile`, `SemesterResult`, `AcademicRecord`, `StudentOutcome`.
+- **Early Warning & Interventions:** `RiskScore`, `Intervention`, `ActionItem`, `Escalation`, `Alert`.
+- **UMS Campus Collaboration:** `DisciplineRecord`, `MeetingRequest`, `StudentTask`, `FacultyNote`.
+- **Operations, Governance & Security:** `Setting`, `SettingHistory`, `JobRun`, `AcademicCalendar`, `NotificationTemplate`, `ImportJob`, `AuditLog`, `EmailLog`, `PasswordToken`, `DeletionRequest`, `RateLimit`.
 
 ---
 
 ## Core Workflows
 
-### (a) Data Import -> Risk Calculation -> Alert
+### (a) Lecture-Wise Attendance, Bulk Import & Risk Calculation
 
 ```mermaid
 flowchart LR
-  CSV["Admin Uploads CSV/Excel"] --> DryRun["Dry-Run Validation"]
-  DryRun --> Execute["Batch Import (source: DEMO/UCI/LPU)"]
-  Execute --> Job["Recalculate Risk (Manual or Nightly Cron)"]
-  Job --> Engine["computeRisk() Using Setting 'risk.model'"]
+  Input["Admin Bulk Import (CSV/XLSX) or Teacher Marks/Lecture Entry"] --> Exact["computeSubjectAttendance() & computeOverallAttendance()"]
+  Exact --> Upsert["AcademicRecord (lecturesHeld, lecturesAttended, attendancePct, maxMarks, grade)"]
+  Upsert --> Engine["computeRisk() Using Setting 'risk.model' (35/30/20/15)"]
   Engine --> Score["Save RiskScore Snapshot"]
   Score --> Check{"Moved Into HIGH Risk?"}
-  Check -- Yes --> Alert["Create Alert + Optional Mentor Email"]
-  Check -- No --> Done["Dashboard & Trend Updated"]
+  Check -- Yes --> Alert["Create Mentor Alert + Optional Email"]
+  Check -- No --> Done["Student 360°, Heatmaps & Dashboards Updated"]
 ```
 
-An administrator validates and imports student, subject, enrollment, and academic-period data tagged by `source`. When recalculation runs (manually or via nightly cron inside an active `AcademicCalendar` window), `recalculateAll()` computes a fresh `RiskScore` per student using the current `risk.model` settings. Whenever a student newly enters `HIGH` risk, an unread `Alert` is created for their assigned mentor (and emailed if enabled in notification settings).
+Attendance is computed exactly from `lecturesAttended / lecturesHeld` whenever lecture counts exist (falling back cleanly to imported `attendancePct` for legacy rows) and aggregated across each student's latest period per unique `subjectId` without double-counting historical months. Both Admin bulk imports and Teacher class updates recalculate student risk scores automatically.
 
-### (b) Mentor Intervention Lifecycle & Escalation
+### (b) Two-Way Meeting Request Lifecycle (`Student ↔ Mentor / HOD`)
 
-```mermaid
-stateDiagram-v2
-  [*] --> OPEN : "Mentor logs session + baselineRisk"
-  OPEN --> IN_PROGRESS : "Follow-up & ActionItems active"
-  IN_PROGRESS --> RESOLVED : "Outcome: IMPROVED or NO_CHANGE"
-  OPEN --> ESCALATED : "Escalate to HOD or ADMIN"
-  IN_PROGRESS --> ESCALATED : "Outcome set to ESCALATED"
-  ESCALATED --> RESOLVED : "HOD acknowledges / resolves + Alert sent"
-```
+Students submit structured meeting requests (`topic`, `message`, optional `preferredDate`) routed either to their assigned active `MENTOR` or their department's active `HOD`. Recipients manage incoming requests in `/mentor/meetings` or `/hod/meetings` (`APPROVED` / `RESCHEDULED` with required date/time & optional venue/link, `DECLINED`, or `COMPLETED`), automatically generating unread `Alert`s and `AuditLog` entries.
 
-Mentors log counselling or tutoring sessions with a snapshot of the student's `baselineRisk`, private faculty notes, optional student-facing shared notes, action-item tasks, and follow-up dates. Cases progress from `OPEN` to `IN_PROGRESS` to `RESOLVED` with an outcome (`IMPROVED`, `NO_CHANGE`, or `ESCALATED`). Escalating creates a `PENDING` `Escalation` and alerts the department's active HOD (falling back to Admins for Counselling or missing HODs).
+### (c) UMC / Discipline, Tasks & Scoped Faculty Notes
 
-### (c) Login, Forced Password Change & Session
+Teachers and HODs log `DisciplineRecord` cases (`UMC`, `DISCIPLINE`, `ATTENDANCE_WARNING`, `MISCONDUCT` with `LOW`/`MEDIUM`/`HIGH`/`CRITICAL` severity). `UMC`, `HIGH`, and `CRITICAL` logs alert both the student's mentor and department HOD(s). Faculty, Mentors, and HODs also assign `StudentTask` items (which students update between `PENDING`, `IN_PROGRESS`, and `COMPLETED` on `/student/action-plan`) and author visibility-scoped `FacultyNote`s (`FACULTY_ONLY`, `MENTOR_AND_HOD`, or `SHARED_WITH_STUDENT`).
 
-```mermaid
-flowchart TD
-  Login["Sign In at /login"] --> Rate["DB Rate Limit Check (5 attempts / 15m)"]
-  Rate --> Verify["Argon2 Verify Password"]
-  Verify --> JWT["Issue 8h Auth.js JWT (role, dept, mustChangePassword)"]
-  JWT --> Gate{"mustChangePassword == true?"}
-  Gate -- Yes --> Force["proxy.ts Redirects Every Page to /change-password"]
-  Force --> Update["New >=10-char Password (Differs from Old)"]
-  Update --> Clear["Clear Flag, AuditLog, Update Session -> Role Home"]
-  Gate -- No --> Portal["Enter Role Dashboard (Optional /account/password)"]
-```
+### (d) Matched-Control Impact Analysis (`30 / 60 / 90 Days`)
 
-Accounts created by an admin, reset by an admin, or created during bulk student import start with `User.mustChangePassword = true`. Auth.js checks PostgreSQL rate limits and verifies the argon2 hash, embedding `mustChangePassword` inside the JWT session. On every request, `proxy.ts` redirects users with `mustChangePassword = true` to `/change-password` until they choose a new password (`>= 10` characters, different from the temporary one).
-
-### (d) Impact Analysis with Matched Comparison Group
-
-```mermaid
-flowchart LR
-  Treated["Treated Intervention (has baselineRisk)"] --> SameDept["Filter Same-Department Peers"]
-  SameDept --> NoIv["Exclude Peers With Intervention in [-30d, +90d]"]
-  NoIv --> Match["Match Up to 3 Nearest Baseline RiskScores (+/- 10 pts within +/- 7d)"]
-  Match --> Horizons["Compare 30d, 60d, 90d Score Change (+/- 7d Window)"]
-  Horizons --> MinRule{"n_treated >= 5 and n_comparison >= 5?"}
-  MinRule -- Yes --> Stats["Show Mean Change, Difference, 95% CI, Cohen's d"]
-  MinRule -- No --> Withhold["Show 'Insufficient Data'"]
-```
-
-For every intervention with a baseline risk score, the pure analyser in [lib/impact/analysis.ts](file:///c:/Projects/academic-risk-radar/lib/impact/analysis.ts) compares `laterScore - baselineRisk` at 30, 60, and 90 days against up to 3 un-intervened same-department peers with similar starting risk (`+/- 10` points). If fewer than 5 treated or 5 comparison cases have data at a horizon, numeric statistics are suppressed to preserve privacy and prevent unreliable small-sample claims. Results show observational association rather than causal proof.
+For every intervention with a `baselineRisk`, [lib/impact/analysis.ts](file:///c:/Projects/academic-risk-radar/lib/impact/analysis.ts) compares `laterScore - baselineRisk` at 30, 60, and 90 days against up to 3 un-intervened same-department peers with similar starting risk (`+/- 10` points within `+/- 7` days). Statistics (`mean change`, `95% CI`, `Cohen's d`) are withheld whenever treated or comparison samples drop below `5`.
 
 ---
 
@@ -320,93 +212,80 @@ Risk weights, thresholds, and limits are stored in the `Setting` table under key
 
 | Component | Default Setting | How Sub-Score (`0–100`) Is Computed |
 | --- | --- | --- |
-| **Attendance** | Weight `35%`, Limit `75%` | For each latest-period subject `< 75%`: `30 + ((75 - att) / 75) * 70`; averaged across subjects |
+| **Attendance** | Weight `35%`, Limit `75%` | For each latest-period subject `< 75%`: `30 + ((75 - att) / 75) * 70`; uses exact `lecturesAttended / lecturesHeld` when present |
 | **Internal Marks** | Weight `30%`, Pass mark `40%` | Subject `< 40%`: `50 + ((40 - marks) / 40) * 50`; `40–59%`: mild risk up to `35`; averaged |
 | **Assignments** | Weight `20%` | Across all latest-period subjects: `100 - (submitted / total * 100)` |
 | **Trend** | Weight `15%` | If `>= 2` periods exist and avg marks or attendance dropped `> 5` points: `min(100, drop * 3)` |
 | **Thresholds** | `LOW < 35`, `MEDIUM 35–65`, `HIGH > 65` | `Math.round(clamp(0, 100, weightedSum))` mapped to `LOW`, `MEDIUM`, or `HIGH` |
 
-### Worked Example
-
-Consider a student with 1 recorded period (`2026-03`) and 1 subject (`Maths`): **60%** attendance, **30%** internal marks, and **2 of 5** assignments submitted.
-
-1. **Attendance (`60% < 75%`)**: `30 + ((75 - 60) / 75) * 70 = 30 + 14 = 44`. Contribution: `44 * 0.35 = 15.40`.
-2. **Internal Marks (`30% < 40%`)**: `50 + ((40 - 30) / 40) * 50 = 50 + 12.5 = 62.5`. Contribution: `62.5 * 0.30 = 18.75`.
-3. **Assignments (`2/5 = 40%`)**: `100 - 40 = 60`. Contribution: `60 * 0.20 = 12.00`.
-4. **Trend (only 1 period)**: `0`. Contribution: `0 * 0.15 = 0.00`.
-5. **Total Score**: `15.40 + 18.75 + 12.00 + 0 = 46.15` -> **`46`** -> **`MEDIUM`** (`35 <= 46 <= 65`).
-
-**Explainability Principle:** Every `RiskScore` saves plain-language `reasons` sorted by descending weighted impact (`18.75` marks -> `15.40` attendance -> `12.00` assignments), so mentors and students see the exact drivers rather than an opaque number. Admins can preview threshold/weight edits in memory using **What-if simulation** before saving a new `modelVersion` or restoring a past version from `SettingHistory`.
+**Explainability:** Every `RiskScore` stores human-readable `reasons` sorted by descending weighted impact. Admins can preview edits with **What-if simulation** in `/admin/risk` and restore prior versions from `SettingHistory`.
 
 ---
 
 ## Role & Permission Matrix and Security Model
 
-| Resource / Action | Student | Mentor | HOD | Admin |
-| --- | --- | --- | --- | --- |
-| Own profile, risk, subjects, meetings, privacy log | Read & self-service | — | — | — |
-| Assigned mentees & interventions | — | Read & Write | — | — |
-| Other mentor's students or alerts | Denied (`403` / fail) | Denied (`403` / fail) | Own dept read only | Read all |
-| Department heatmaps, escalations, impact, PDF | Denied (`403`) | Denied (`403`) | Own department only | All departments (impact/reports) |
-| Users, imports, risk settings, audit log, privacy | Denied (`403`) | Denied (`403`) | Denied (`403`) | Full access |
-| Mark alerts as read | Own alerts only | Own alerts only | Own alerts only | Own alerts only |
+| Resource / Action | Student | Mentor | Teacher | HOD | Admin |
+| --- | --- | --- | --- | --- | --- |
+| Own dashboard, subjects, tasks, meeting requests, privacy | Read & self-service | — | — | — | — |
+| Assigned mentees (360°, UMS profile edit, interventions, meetings) | — | Read & Write | — | — | — |
+| Dept or `TeacherSubject` students (marks, attendance, UMC, tasks, notes) | — | — | Read & Write | — | — |
+| Own department overview, heatmaps, UMC oversight, meetings, impact, PDF | — | — | — | Read & Write | Impact & Reports |
+| Private mentor `Intervention.notes` | Never visible | Read & Write | Never visible | Own dept read-only | Read-only |
+| `FacultyNote` visibility | `SHARED_WITH_STUDENT` only | `MENTOR_AND_HOD`, `SHARED_WITH_STUDENT`, authored | `FACULTY_ONLY`, `SHARED_WITH_STUDENT`, authored | Own dept notes | Full visibility |
+| Users, `TeacherSubject` mapping, bulk import, risk settings, audit, privacy | Denied (`403`) | Denied (`403`) | Denied (`403`) | Denied (`403`) | Full access |
 
 ### Security Controls
-- **Server-Side Enforcement:** `lib/permissions.ts` (`requireUser`, `requireRole`, `assertCanViewStudent`, `canViewStudent`) is invoked in every route handler, page query, and server action—never UI-only.
-- **Audit Trail:** Student reads, exports, logins, password changes, escalations, imports, and setting updates are stored in `AuditLog` (never storing plaintext passwords or email bodies).
-- **Rate Limiting:** `lib/rate-limit.ts` uses the `RateLimit` PostgreSQL table across login (`5` failed attempts -> 15 min lockout), forgot-password, set-password, change-password, invites, data exports, and import uploads (`HTTP 429` on limit).
-- **HTTP Security Headers:** `next.config.ts` sets `Content-Security-Policy` (`'self'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `Strict-Transport-Security`.
-- **Private vs. Shared Notes:** `Intervention.notes` is strictly excluded from student queries; students only receive `Intervention.sharedNotes`.
-- **Forced Password Change:** `User.mustChangePassword` blocks access to every route via `proxy.ts` until replaced via `/change-password`.
-- **Anonymised Deletion:** Approving a student `DeletionRequest` in `/admin/privacy` replaces the user's name (`Anonymised Student ...`) and email (`anon-<id>@deleted.local`), deactivates the account, clears `mentorId`, and redacts `Intervention.notes` (`[redacted]`) and `sharedNotes` (`null`) while preserving aggregate referential integrity.
+- **Central Server RBAC (`lib/permissions.ts`):** `requireUser`, `requireRole`, `canViewStudent`, and `assertCanViewStudent` enforce role, mentor assignment, teacher department/`TeacherSubject` enrollment, and HOD department boundaries on every page, server action, and API route (`/api/students/[id]/report` returns `403` on unauthorized access).
+- **Immutable Audit Trail (`AuditLog`):** Logs profile views (`STUDENT_PROFILE_VIEW`, `STUDENT_360_VIEWED`), report downloads, logins, password changes, academic updates, discipline cases, meeting requests, tasks, notes, imports, and settings changes.
+- **PostgreSQL Rate Limiting (`lib/rate-limit.ts`):** Enforced across login (`5` failed attempts -> 15 min lockout), password tokens, invites, exports, imports, and student meeting requests (`10` requests/hour).
+- **CSP & Security Headers (`next.config.ts`):** Strict `Content-Security-Policy` (`'self'`, zero external scripts/CDNs), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Strict-Transport-Security`.
+- **Forced Password Change (`proxy.ts`):** New/reset/imported accounts with `mustChangePassword = true` are gated at `/change-password` until a new `>= 10`-character password is set.
 
 ---
 
 ## Design System
 
-Formal university portal aesthetic combining warm cream surfaces with deep indigo accents, persisted light/dark mode (`arr-theme` via `next-themes`), and strict WCAG AA contrast (`>= 6.9:1` on card text).
+Academic Risk Radar uses a single **locked Obsidian + Pastel Bento dark aesthetic** (no light/dark theme toggle) built for readability, crisp contrast, and CSP safety.
 
 ### Colour Tokens (`app/globals.css`)
 
-| Token | Light Mode | Dark Mode | Usage |
-| --- | --- | --- | --- |
-| `--background` | `#ede8d0` | `#16141c` | Page canvas |
-| `--card` / `--popover` | `#fffdf6` | `#262235` | Raised cards, headers, popovers |
-| `--sidebar` | `#f0edd8` | `#1b1822` | Left navigation rail |
-| `--foreground` | `#1f1b2e` | `#ede8d0` | Primary body copy |
-| `--muted-foreground` | `#5b566b` | `#b3aec0` | Secondary labels & captions |
-| `--border` / `--input` | `#d9d2b0` | `#3a3550` | Card borders & inputs |
-| `--primary` | `#3730a3` | `#8b8af0` | Primary buttons, focus accents, top card line |
-| `--accent-surface` | `#ecebfb` | `#2f2b55` | Highlighted cards & nav pill hover |
-| `--deep-panel` | `#1e1b4b` | `#2b2650` | Landing hero preview & CTA panel (`#ede8d0` text) |
-| `--risk-low` | `#2f7d4f` | `#4ade80` | Low-risk badge & chart series |
-| `--risk-medium` | `#8a5a12` | `#fbbf24` | Medium-risk badge & chart series |
-| `--risk-high` | `#b83232` | `#f87171` | High-risk badge, critical alerts |
-| `--chart-1` / `2` / `3` | `#3730a3` / `#0e6b63` / `#8a5a12` | `#8b8af0` / `#2dd4bf` / `#fbbf24` | Recharts series |
+| Token | Value | Usage |
+| --- | --- | --- |
+| `--background` | `#09090b` | Primary Obsidian canvas (`#000000` / `#09090B`) |
+| `--card` / `--deep-panel` | `#131318` | Elevated charcoal dashboard & bento cards |
+| `--sidebar` | `#0e0e12` | Left navigation rail |
+| `--foreground` | `#f8f8fa` | Primary text & headings |
+| `--muted-foreground` | `#a1a1b5` | Secondary labels & metadata |
+| `--border` / `--input` | `#262634` | Hairline borders & input outlines |
+| `--primary` / `--pastel-lime` | `#ecf59b` | Butter-Lime primary CTA buttons, active pills, Student badge |
+| `--pastel-pink` | `#ffd6ee` | Admin badge & accent bento surfaces |
+| `--pastel-lavender` | `#c8b6ff` | Mentor badge & coordination accents |
+| `--pastel-yellow` | `#fde68a` | HOD badge & warning highlights |
+| `--pastel-coral` | `#ff8c73` | Coral UMC/discipline indicators |
+| Mint (`TEACHER` badge) | `#86efac` | Teacher/Faculty role badge & class indicators |
+| `--risk-low` / `--risk-medium` / `--risk-high` | `#4ade80` / `#fbbf24` / `#ff6b6b` | Risk indicators (always paired with explicit text labels) |
 
-### Typography, Elevation & Accessibility
-- **Typography:** `Inter` (`--font-sans`) for UI/prose and `Geist Mono` (`--font-mono`) for scores, dates, and codes.
-- **Radius & Shadows:** Base `--radius: 0.5rem`; `.card-raised` uses `14px` radius, `2px` inset indigo top line, and layered indigo-tinted shadows (`--shadow-sm`, `--shadow-md`, `--shadow-lg`), with dark mode adding subtle indigo edge glow.
-- **Components:** `.card-raised` / `.card-hover` stat cards, tinted `RiskBadge` components (always paired with `Low` / `Medium` / `High` text labels), flat data tables, and department attendance heatmaps.
-- **Accessibility:** Clear `:focus-visible` `2px` focus ring (`--ring`), keyboard-accessible nav pills (`.landing-nav-link`), skip link, semantic landmarks, and `@media (prefers-reduced-motion: reduce)` disabling tilts, lifts, and transitions.
+### Typography & Motion
+- **Typography (`next/font/google`):** `Plus Jakarta Sans` (`--font-display`), `Inter` (`--font-sans`), and `Geist Mono` (`--font-mono`) for numbers, scores, and codes.
+- **Motion & CSP:** Inline SVG + CSS + `framer-motion` animations respecting `prefers-reduced-motion`; zero external images or CDN scripts.
 
 ---
 
 ## Tech Stack
 
-| Technology | Version | Why Chosen |
+| Technology | Version | Purpose |
 | --- | --- | --- |
-| **Next.js (App Router)** | `16.4.6` | Unified React server/client rendering, Server Actions, Route Handlers, and `proxy.ts` route protection |
-| **TypeScript** | `5` (strict) | End-to-end type safety across Prisma models, Zod schemas, and React components |
-| **Prisma + Neon Postgres** | `6.19.3` | Type-safe migrations, relational integrity, JSON settings, and serverless Postgres pooling |
-| **Auth.js (`next-auth`)** | `5.0.0-beta.32` | Stateless JWT sessions compatible with Next.js proxy middleware and custom session claims |
-| **Argon2** | `0.45.2` | Memory-hard password hashing for user credentials and temporary passwords |
-| **Tailwind CSS v4 + shadcn/ui** | `4.3.3` | Token-driven cream/indigo styling with accessible `@base-ui/react` primitives |
-| **Recharts** | `3.11.3` | Responsive SVG charts for risk trends, department distributions, and impact bars |
-| **Zod** | `4.6.7` | Strict runtime validation on every form, CSV row, and API payload |
-| **Resend** | `6.41.0` | Simple transactional API for invites, password resets, high-risk alerts, and weekly digests |
-| **PapaParse + ExcelJS + pdf-lib** | `5.7` / `4.4` / `1.17` | Reliable CSV/XLSX import parsing and server-generated PDF/Excel reports |
-| **Vitest** | `5.1.2` | Fast unit, component (`jsdom`), and cross-tenant permission integration testing |
+| **Next.js (App Router + Turbopack)** | `16.4.6` | Cache Components, Server Components, Server Actions, API Routes, `proxy.ts` |
+| **TypeScript** | `5` (strict) | End-to-end static type safety |
+| **Prisma + Neon Postgres** | `6.19.3` | Versioned migrations, relational integrity, serverless PostgreSQL |
+| **Auth.js (`next-auth`)** | `5.0.0-beta.32` | JWT sessions (`8h` maxAge) with role, department & `mustChangePassword` claims |
+| **Argon2** | `0.45.2` | Memory-hard password hashing |
+| **Tailwind CSS v4 + `@base-ui/react`** | `4.3.3` | Obsidian + Pastel Bento styling & accessible dialog/select primitives |
+| **Recharts** | `3.11.3` | Responsive risk trend, department distribution, and impact charts |
+| **Zod** | `4.6.7` | Runtime validation across every server action, API endpoint, and CSV import row |
+| **PapaParse + ExcelJS + pdf-lib** | `5.7` / `4.4` / `1.17` | CSV/XLSX parsing, Excel reports, and server-side A-to-Z & HOD PDF generation |
+| **Resend** | `6.41.0` | Transactional invites, resets, alerts, and weekly mentor digests |
+| **Vitest** | `5.1.2` | Unit, component (`jsdom`), and cross-role/tenant permission integration tests |
 
 ---
 
@@ -424,7 +303,7 @@ Formal university portal aesthetic combining warm cream surfaces with deep indig
    npm install
    ```
 
-2. **Create `.env` in the project root** with the required variable names (never commit real secrets):
+2. **Create `.env` in the project root** with the required environment variables (never commit real secrets):
 
 | Variable | Status | Purpose |
 | --- | --- | --- |
@@ -445,7 +324,7 @@ Formal university portal aesthetic combining warm cream surfaces with deep indig
    npx prisma migrate deploy
    ```
 
-4. **Create the initial Admin user** (ensure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` are set in `.env` or your shell):
+4. **Create the initial Admin user** (ensure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` are set in `.env`):
    ```powershell
    npm run create-admin
    ```
@@ -456,64 +335,75 @@ Formal university portal aesthetic combining warm cream surfaces with deep indig
    ```
    Open `http://localhost:3000`.
 
-6. **Run tests:**
+6. **Run tests & verify build:**
    ```powershell
    npm test
+   npm run build
    ```
 
 ---
 
 ## Importing Data
 
-All domain records enter through `/admin/import` (or sample templates in [lib/import/templates.ts](file:///c:/Projects/academic-risk-radar/lib/import/templates.ts)). No fake data is hardcoded in source files.
+All domain records enter through `/admin/import` using CSV or XLSX files (sample templates in [lib/import/templates.ts](file:///c:/Projects/academic-risk-radar/lib/import/templates.ts)). No fake data is hardcoded in source files.
 
-### CSV Templates & Example Rows
+### Supported Import Types (`7`) & Example Rows
 
 - **`STUDENTS`**:
   ```csv
   name,email,department,semester,mentorEmail
-  Aarav Sharma,aarav.sharma@university.edu,cse,2026-S1,mentor.cse@university.edu
+  Aarav Sharma,aarav.sharma@university.edu,CSE,2026-S1,mentor.cse@university.edu
   ```
 - **`SUBJECTS`**:
   ```csv
   code,name,department
-  CS101,Data Structures,cse
+  CS101,Data Structures,CSE
   ```
 - **`ENROLLMENTS`**:
   ```csv
   studentEmail,subjectCode,semester
   aarav.sharma@university.edu,CS101,2026-S1
   ```
-- **`ACADEMIC_RECORDS`**:
+- **`ACADEMIC_RECORDS`** *(supports exact `lecturesHeld`/`lecturesAttended` or direct `attendancePct`, plus `maxMarks` & `grade`)*:
   ```csv
-  studentEmail,subjectCode,period,attendancePct,internalMarks,assignmentsSubmitted,assignmentsTotal
-  aarav.sharma@university.edu,CS101,2026-03,84.5,76,4,5
+  studentEmail,subjectCode,period,lecturesHeld,lecturesAttended,attendancePct,internalMarks,maxMarks,grade,assignmentsSubmitted,assignmentsTotal
+  aarav.sharma@university.edu,CS101,2026-03,40,34,,76,100,A,4,5
   ```
 - **`OUTCOMES`**:
   ```csv
   studentEmail,period,result
   aarav.sharma@university.edu,2026-05,PASS
   ```
+- **`STUDENT_PROFILES`** *(A-to-Z campus metadata: Reg No, Section, Batch, CGPA, Hosteller/Day Scholar, Guardian contacts)*:
+  ```csv
+  studentEmail,regNo,section,batch,currentSemester,cgpa,residenceType,hostelName,roomNumber,phone,guardianName,guardianPhone
+  aarav.sharma@university.edu,2026CSE001,K24CS-A,2024-2028,Sem 4,8.25,HOSTELLER,BH-4,412,+91-9000000001,Rajesh Sharma,+91-9000000002
+  ```
+- **`SEMESTER_RESULTS`** *(historical semester TGPA, credits earned, and backlog count)*:
+  ```csv
+  studentEmail,semester,tgpa,creditsEarned,backlogs
+  aarav.sharma@university.edu,2025-S1,8.10,22,0
+  ```
 
 ### Data Rules
-- **Source Labels:** Every batch is tagged `DEMO`, `UCI`, or `LPU`.
-- **Consistent Department Names:** Always write department names identically across user creation and CSV imports (for example, all lowercase `"cse"`—never mix `"cse"`, `"CSE"`, and `"Computer Science"`), because HOD scoping, heatmaps, and impact peer matching check exact equality.
-- **Delete by Source:** Admins can purge test/sample batches cleanly from `/admin/import` by source (`DEMO`, `UCI`, or `LPU`) with typed confirmation.
+- **Source Labels:** Every batch is tagged `DEMO`, `UCI`, or `LPU` and can be cleanly purged via **Delete by Source** in `/admin/import`.
+- **Consistent Department Names:** Keep department spelling identical across user creation and CSV imports (e.g., `"CSE"` or `"cse"` consistently) because HOD scoping, Teacher scoping, heatmaps, and impact peer matching check exact equality.
 
 ---
 
 ## Testing and Quality
 
-- **Run all unit, component, and integration tests:**
+- **Run all unit, component, and permission integration tests:**
   ```powershell
   npm test
   ```
-- **What is covered (31 files, 126 tests):**
-  - Cross-role and cross-tenant isolation across API routes and server actions (`lib/__tests__/permissions.integration.test.ts`, `permissions.test.ts`).
-  - Risk formula, edge cases, what-if simulation, threshold persistence, and alert creation (`lib/risk/__tests__/`, `app/admin/risk/__tests__/`).
-  - Impact analysis matching (`+/- 7` days, `+/- 10` baseline, `< 5` suppression, 95% CI, Cohen's d).
-  - CSV/Excel parsing, dry-run validation, password reset tokens, dialog reset behaviour, and PDF/Excel report exports.
-- **Production build & TypeScript verification:**
+- **Verified Coverage (`34` test files, `168` tests):**
+  - Cross-role and cross-department/subject isolation across all 5 roles, API routes, and server actions (`lib/__tests__/permissions.integration.test.ts`, `permissions.test.ts`).
+  - Pure lecture-wise & overall aggregate attendance engine (`lib/__tests__/attendance.test.ts`).
+  - Risk formula, what-if simulation, threshold persistence, and alert triggers (`lib/risk/__tests__/`, `app/admin/risk/__tests__/`).
+  - Two-way meeting request validation & target resolution (`lib/meetings/__tests__/service.test.ts`), Teacher actions & UMC alerts (`app/teacher/__tests__/actions.test.ts`), Student shared-note filtering (`lib/student/__tests__/queries.test.ts`), and A-to-Z PDF report generation (`lib/students/__tests__/profile-pdf.test.ts`).
+  - Matched-control impact analysis (`lib/impact/__tests__/`), CSV/XLSX parsing & 7-type validation (`lib/import/__tests__/`), password tokens, and UI dialog resets.
+- **Production build & TypeScript check:**
   ```powershell
   npm run build
   ```
@@ -522,18 +412,21 @@ All domain records enter through `/admin/import` (or sample templates in [lib/im
 
 ## Deployment on Vercel + Neon
 
-1. Create a PostgreSQL database in **Neon** and copy its connection string as `DATABASE_URL`.
-2. Import this repository into **Vercel** and configure the production environment variables:
+1. Provision a PostgreSQL database in **Neon** and copy its pooled/direct connection string as `DATABASE_URL`.
+2. Import this repository into **Vercel** and set all required production environment variables:
    - `DATABASE_URL`
    - `AUTH_SECRET`
-   - `AUTH_URL` (production `https://...` URL)
-   - `NEXT_PUBLIC_APP_URL` (production `https://...` URL)
+   - `AUTH_URL` (`https://<your-domain>`)
+   - `NEXT_PUBLIC_APP_URL` (`https://<your-domain>`)
    - `CRON_SECRET`
-   - `RESEND_API_KEY`
-   - `EMAIL_FROM`
-3. Run `npx prisma migrate deploy` against the production database and bootstrap your admin with `npm run create-admin`.
-4. **Scheduled Cron Jobs** ([vercel.json](file:///c:/Projects/academic-risk-radar/vercel.json), protected by `CRON_SECRET`):
-   - `/api/cron/risk` (`30 20 * * *`): Daily risk recalculation (skips outside `AcademicCalendar` windows when configured).
+   - `RESEND_API_KEY` and `EMAIL_FROM` *(optional for email delivery)*
+3. Run migrations against your production database and create the initial Admin account:
+   ```powershell
+   npx prisma migrate deploy
+   npm run create-admin
+   ```
+4. **Scheduled Vercel Cron Jobs** ([vercel.json](file:///c:/Projects/academic-risk-radar/vercel.json), authenticated via `CRON_SECRET`):
+   - `/api/cron/risk` (`30 20 * * *`): Nightly risk recalculation (respects active `AcademicCalendar` windows).
    - `/api/cron/digest` (`0 8 * * 1`): Weekly Monday mentor digest email.
 
 ---
@@ -542,35 +435,33 @@ All domain records enter through `/admin/import` (or sample templates in [lib/im
 
 Place screenshots in `docs/screenshots/` using these filenames:
 
-- `docs/screenshots/landing-page.png` — Public landing page (warm cream + indigo hero and feature cards)
-- `docs/screenshots/student-dashboard.png` — Student risk dashboard, reasons, and trend chart
-- `docs/screenshots/mentor-student-detail.png` — Mentor intervention logger, private/shared notes, and action plan
-- `docs/screenshots/hod-heatmap.png` — HOD department attendance heatmap and overview
-- `docs/screenshots/admin-risk-whatif.png` — Admin risk settings, what-if simulation, and version history
+- `docs/screenshots/landing-page.png` — Public Obsidian + Pastel Bento landing page with 3D radar backdrop
+- `docs/screenshots/student-dashboard.png` — Student risk dashboard, subject calculator, tasks & meeting requests
+- `docs/screenshots/teacher-classes.png` — Teacher classes view with live lecture-wise attendance & marks modal
+- `docs/screenshots/mentor-student-360.png` — Mentor A-to-Z Student 360° profile, UMS panel, and interventions
+- `docs/screenshots/hod-discipline.png` — HOD department overview, heatmap, and UMC & Discipline oversight
+- `docs/screenshots/admin-risk-whatif.png` — Admin risk settings, what-if simulation, and bulk CSV/XLSX import
 
 ---
 
 ## Roadmap
 
-- **Now (Built):** Full 4-role portal (`STUDENT`, `MENTOR`, `HOD`, `ADMIN`), CSV/Excel import centre, configurable risk engine with what-if simulation, forced password change on temp passwords, header alert bells across all roles, intervention workflows, 30/60/90-day matched impact analysis, PDF/Excel reports, DB rate limiting, and full audit logging.
-- **Next:** Custom verified email domain in Resend, automated ERP/SIS & LMS sync connectors, and institutional Google SSO.
-- **Later:** Parent/guardian view (with student consent), mobile app, calibrated machine-learning risk weights trained on real multi-semester `StudentOutcome` data, and optional AI-assisted explanation summaries.
+- **Now (Built):** Complete **5-role** UMS & Early Warning platform (`STUDENT`, `MENTOR`, `TEACHER`, `HOD`, `ADMIN`), 7-type CSV/XLSX import centre, lecture-wise + aggregate attendance engine, configurable 4-factor risk engine with what-if simulation, A-to-Z Student 360° profiles + PDF report export, UMC & Discipline tracker, two-way Mentor/HOD meeting requests, assigned tasks & scoped faculty notes, 30/60/90-day matched-control impact analysis, DB rate limiting, and immutable audit logging.
+- **Next:** Verified custom sending domain in Resend, automated ERP/LMS sync connectors, and institutional SSO.
+- **Later:** Guardian portal view (with student consent) and calibrated multi-semester ML risk weights trained on historical `StudentOutcome` data.
 
 ---
 
 ## Limitations and Honest Notes
 
-- **Resend Free Plan:** Until a custom sending domain is verified in Resend, sandbox emails can only be delivered to the Resend account owner's verified email address.
-- **Model Validation Needs Real Outcomes:** `/admin/validation` measures precision, recall, and accuracy against `StudentOutcome` rows (`PASS`, `FAIL`, `DROPOUT`), so meaningful calibration requires real historical outcomes from your institution.
-- **Impact Is Association, Not Causal Proof:** Matched comparison groups reduce bias (including *regression to the mean* among high-risk students), but observational matching cannot prove causation the way a randomized controlled trial does.
-- **Transitive `npm audit` Advisories:** Reported npm audit warnings sit inside transitive sub-dependencies (such as spreadsheet/build tooling) rather than application code and are tracked for upstream fixes.
+- **Resend Sandbox:** Until a custom domain is verified in Resend, sandbox emails only deliver to the Resend account owner's verified address.
+- **Model Validation Needs Real Outcomes:** `/admin/validation` evaluates accuracy/precision/recall against `StudentOutcome` rows (`PASS`, `FAIL`, `DROPOUT`), requiring historical institutional outcomes for calibration.
+- **Impact Is Association, Not Causal Proof:** Matched comparison groups mitigate *regression to the mean* and department confounding, but observational matching is not a randomized controlled trial.
 
 ---
 
 ## Contributing, License & Author
 
-- **Contributing:** Open an issue or pull request following the rules in [PROJECT_RULES.md](file:///c:/Projects/academic-risk-radar/PROJECT_RULES.md) (keep changes focused, enforce `lib/permissions.ts` and `AuditLog`, and verify `npm test` and `npm run build` pass).
+- **Contributing:** Follow [PROJECT_RULES.md](file:///c:/Projects/academic-risk-radar/PROJECT_RULES.md) (enforce server-side `lib/permissions.ts` and `AuditLog`, preserve locked Obsidian + Pastel Bento tokens, and verify `npm test` and `npm run build` pass).
 - **License:** _[Add your institution or open-source license here, e.g. MIT]_
 - **Author:** _[Add author / team name]_
-
-**Built with ReactJs (Next.js)**
