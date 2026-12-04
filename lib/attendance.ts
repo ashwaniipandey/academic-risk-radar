@@ -9,6 +9,8 @@ export interface AttendanceCalcResult {
   already: boolean;
   /** It is mathematically impossible to reach the target with any finite future lectures. */
   impossible: boolean;
+  /** Input lecture counts are invalid (e.g., attended > held or negative). */
+  invalid?: boolean;
   /** Number of consecutive lectures student must attend to reach the target. */
   needed: number;
   /** Number of upcoming lectures student can safely miss while staying >= target. */
@@ -98,8 +100,36 @@ export function calcLecturesNeeded(
   attended: number,
   target: number
 ): AttendanceCalcResult {
-  const h = Math.max(0, Math.round(held));
-  const a = Math.min(h, Math.max(0, Math.round(attended)));
+  if (!Number.isFinite(held) || !Number.isFinite(attended) || held < 0 || attended < 0) {
+    return {
+      already: false,
+      impossible: false,
+      invalid: true,
+      needed: 0,
+      canMiss: 0,
+      currentPct: 0,
+      projectedPct: 0,
+      message: "Invalid lecture count: Lectures held and attended cannot be negative.",
+    };
+  }
+
+  const h = Math.round(held);
+  const aRaw = Math.round(attended);
+
+  if (aRaw > h) {
+    return {
+      already: false,
+      impossible: false,
+      invalid: true,
+      needed: 0,
+      canMiss: 0,
+      currentPct: 0,
+      projectedPct: 0,
+      message: `Invalid lecture count: Lectures attended (${aRaw}) cannot be greater than total lectures held (${h}).`,
+    };
+  }
+
+  const a = Math.max(0, aRaw);
   const t = Math.min(100, Math.max(0, target));
 
   const tFrac = t / 100;
@@ -108,11 +138,12 @@ export function calcLecturesNeeded(
     return {
       already: false,
       impossible: false,
+      invalid: false,
       needed: 0,
       canMiss: 0,
       currentPct: 0,
       projectedPct: 0,
-      message: "No lectures have been held yet — nothing to calculate.",
+      message: "No lectures have been conducted yet for this selection.",
     };
   }
 
@@ -487,5 +518,125 @@ export function detectStudentBacklogs(
     pendingSubjectCodes: [...pendingCodes],
     totalSemesterBacklogs,
     flaggedSubjects,
+  };
+}
+
+export interface ApprovedExemptionCredit {
+  subjectCode: string;
+  missedLecturesCount: number;
+}
+
+export interface CompensatedAttendanceSummary {
+  rawHeld: number;
+  rawAttended: number;
+  rawPct: number;
+  compensatedLectures: number;
+  effectiveAttended: number;
+  compensatedPct: number;
+  band: AttendanceBand;
+}
+
+/**
+ * Computes subject-level attendance after crediting approved subject-specific
+ * OD / Medical exemptions without mutating raw imported AcademicRecord rows.
+ */
+export function computeSubjectCompensatedAttendance(
+  record: SubjectAttendanceInput & { subjectCode?: string },
+  approvedExemptions: ApprovedExemptionCredit[],
+  targetPct = 75
+): CompensatedAttendanceSummary {
+  const target = clamp(0, 100, targetPct);
+  const counts = deriveDisplayLectureCounts(record);
+  const rawHeld = counts.lecturesHeld;
+  const rawAttended = counts.lecturesAttended;
+  const rawPct =
+    rawHeld > 0
+      ? round1((rawAttended / rawHeld) * 100)
+      : round1(clamp(0, 100, record.attendancePct));
+
+  const code = record.subjectCode?.trim().toUpperCase();
+  const compensatedLectures = code
+    ? approvedExemptions
+        .filter((e) => e.subjectCode.trim().toUpperCase() === code)
+        .reduce((sum, e) => sum + Math.max(0, Math.round(e.missedLecturesCount)), 0)
+    : 0;
+
+  const effectiveAttended =
+    rawHeld > 0
+      ? Math.min(rawHeld, rawAttended + compensatedLectures)
+      : rawAttended;
+  const compensatedPct =
+    rawHeld > 0 ? round1((effectiveAttended / rawHeld) * 100) : rawPct;
+
+  return {
+    rawHeld,
+    rawAttended,
+    rawPct,
+    compensatedLectures,
+    effectiveAttended,
+    compensatedPct,
+    band: classifyBand(compensatedPct, target),
+  };
+}
+
+/**
+ * Computes overall aggregate attendance after applying all approved OD / Medical
+ * lecture credits (both specific subject exemptions and "ALL" full-day ODs).
+ */
+export function computeOverallCompensatedAttendance(
+  records: OverallSubjectRecordInput[],
+  approvedExemptions: ApprovedExemptionCredit[],
+  targetPct = 75
+): CompensatedAttendanceSummary {
+  const target = clamp(0, 100, targetPct);
+  const base = computeOverallAttendance(records, target);
+
+  let rawHeld = base.totalLecturesHeld;
+  let rawAttended = base.totalLecturesAttended;
+
+  if (!base.isExact && base.bySubject.length > 0) {
+    rawHeld = 0;
+    rawAttended = 0;
+    for (const s of base.bySubject) {
+      const counts = deriveDisplayLectureCounts(s);
+      rawHeld += counts.lecturesHeld;
+      rawAttended += counts.lecturesAttended;
+    }
+  }
+
+  const rawPct =
+    rawHeld > 0
+      ? round1((rawAttended / rawHeld) * 100)
+      : base.overallAttendancePct;
+
+  const subjectCodes = new Set(
+    base.bySubject
+      .map((s) => s.subjectCode?.trim().toUpperCase())
+      .filter((c): c is string => Boolean(c))
+  );
+
+  const compensatedLectures = approvedExemptions.reduce((sum, e) => {
+    const code = e.subjectCode.trim().toUpperCase();
+    if (code === "ALL" || subjectCodes.size === 0 || subjectCodes.has(code)) {
+      return sum + Math.max(0, Math.round(e.missedLecturesCount));
+    }
+    return sum;
+  }, 0);
+
+  const effectiveAttended =
+    rawHeld > 0
+      ? Math.min(rawHeld, rawAttended + compensatedLectures)
+      : rawAttended;
+  const compensatedPct =
+    rawHeld > 0 ? round1((effectiveAttended / rawHeld) * 100) : rawPct;
+
+  return {
+    rawHeld,
+    rawAttended,
+    rawPct,
+    compensatedLectures,
+    effectiveAttended,
+    compensatedPct,
+    band: base.totalSubjects === 0 ? "SAFE" : classifyBand(compensatedPct, target),
   };
 }

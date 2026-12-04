@@ -6,6 +6,8 @@ export type HodActiveHref =
   | "/hod/mentors"
   | "/hod/unattended"
   | "/hod/escalations"
+  | "/hod/condonation"
+  | "/hod/exemptions"
   | "/hod/discipline"
   | "/hod/meetings"
   | "/hod/impact"
@@ -48,6 +50,18 @@ export function getHodNavItems(activeHref: HodActiveHref): PortalNavItem[] {
       href: "/hod/discipline",
       icon: "alert",
       active: activeHref === "/hod/discipline",
+    },
+    {
+      label: "Condonation Desk",
+      href: "/hod/condonation",
+      icon: "file",
+      active: activeHref === "/hod/condonation",
+    },
+    {
+      label: "Exemptions & OD",
+      href: "/hod/exemptions",
+      icon: "file",
+      active: activeHref === "/hod/exemptions",
     },
     {
       label: "Meetings",

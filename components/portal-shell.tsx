@@ -216,6 +216,16 @@ export function PortalShell({
                     : undefined
               }
             />
+            {role === "STUDENT" && (
+              <Link
+                href="/student/profile"
+                title="My Profile"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-[#131318] hover:bg-white/10 px-3 text-xs font-medium text-white/85 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ECF59B]"
+              >
+                <Users className="h-3.5 w-3.5 text-[#ECF59B]" aria-hidden="true" />
+                <span className="hidden sm:inline">My Profile</span>
+              </Link>
+            )}
             <Link
               href="/account/password"
               title="Change password"

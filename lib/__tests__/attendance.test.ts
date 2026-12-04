@@ -186,4 +186,25 @@ describe("Sir's attendance display, safe-skip buffer, term history & backlog hel
     expect(res.pendingSubjectCodes).toEqual(["MA101"]);
     expect(res.totalSemesterBacklogs).toBe(1);
   });
+
+  it("rejects attended > held and negative lecture counts without calculating skip/attend buffers", () => {
+    const invalidOver = calcLecturesNeeded(20, 25, 75);
+    expect(invalidOver.invalid).toBe(true);
+    expect(invalidOver.already).toBe(false);
+    expect(invalidOver.needed).toBe(0);
+    expect(invalidOver.canMiss).toBe(0);
+    expect(invalidOver.message).toBe(
+      "Invalid lecture count: Lectures attended (25) cannot be greater than total lectures held (20)."
+    );
+
+    const invalidNeg = calcLecturesNeeded(-5, 2, 75);
+    expect(invalidNeg.invalid).toBe(true);
+    expect(invalidNeg.already).toBe(false);
+
+    const zeroHeld = calcLecturesNeeded(0, 0, 75);
+    expect(zeroHeld.invalid).toBe(false);
+    expect(zeroHeld.message).toBe(
+      "No lectures have been conducted yet for this selection."
+    );
+  });
 });

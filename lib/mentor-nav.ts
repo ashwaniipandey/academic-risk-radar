@@ -1,7 +1,12 @@
 import type { PortalNavItem } from "@/components/portal-shell";
 
 export function getMentorNavItems(
-  activeHref: "/mentor" | "/mentor/students" | "/mentor/interventions" | "/mentor/meetings"
+  activeHref:
+    | "/mentor"
+    | "/mentor/students"
+    | "/mentor/interventions"
+    | "/mentor/meetings"
+    | "/mentor/escalations"
 ): PortalNavItem[] {
   return [
     {
@@ -28,6 +33,11 @@ export function getMentorNavItems(
       icon: "calendar",
       active: activeHref === "/mentor/meetings",
     },
-    { label: "Escalations", href: "#", icon: "file", disabled: true },
+    {
+      label: "Parent Escalations",
+      href: "/mentor/escalations",
+      icon: "file",
+      active: activeHref === "/mentor/escalations",
+    },
   ];
 }

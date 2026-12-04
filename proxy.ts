@@ -32,6 +32,11 @@ export const proxy = auth((req) => {
   const { pathname } = req.nextUrl;
   const user = req.auth?.user;
 
+  // Public tamper-proof parent advisory links bypass auth & password redirects
+  if (pathname === "/parent" || pathname.startsWith("/parent/")) {
+    return NextResponse.next();
+  }
+
   if (user?.id && user.mustChangePassword) {
     if (pathname !== "/change-password") {
       return NextResponse.redirect(new URL("/change-password", req.url));

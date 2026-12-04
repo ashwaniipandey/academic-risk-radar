@@ -5,6 +5,9 @@ type StudentActiveHref =
   | "/student/subjects"
   | "/student/action-plan"
   | "/student/meetings"
+  | "/student/admit-card"
+  | "/student/exemptions"
+  | "/student/profile"
   | "/student/privacy";
 
 export function getStudentNavItems(active: StudentActiveHref): PortalNavItem[] {
@@ -32,6 +35,24 @@ export function getStudentNavItems(active: StudentActiveHref): PortalNavItem[] {
       href: "/student/meetings",
       icon: "calendar",
       active: active === "/student/meetings",
+    },
+    {
+      label: "Admit Card",
+      href: "/student/admit-card",
+      icon: "file",
+      active: active === "/student/admit-card",
+    },
+    {
+      label: "Leave & OD Vault",
+      href: "/student/exemptions",
+      icon: "file",
+      active: active === "/student/exemptions",
+    },
+    {
+      label: "My Profile",
+      href: "/student/profile",
+      icon: "users",
+      active: active === "/student/profile",
     },
     {
       label: "Privacy & Data",

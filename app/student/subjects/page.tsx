@@ -7,13 +7,16 @@ import { getStudentFullProfile } from "@/lib/students/full-profile";
 import { getOrCreateRiskSettings } from "@/lib/risk/service";
 import {
   computeOverallAttendance,
+  computeOverallCompensatedAttendance,
   computeSubjectAttendance,
+  computeSubjectCompensatedAttendance,
   computeTermAttendanceHistory,
   deriveDisplayLectureCounts,
   deriveStandingGrade,
   detectStudentBacklogs,
   type AttendanceBand,
 } from "@/lib/attendance";
+import { getApprovedExemptionCredits } from "@/lib/exemptions";
 import { PortalShell } from "@/components/portal-shell";
 import { AttendanceCalculator } from "@/app/student/subjects/attendance-calculator";
 import { BacklogAlertBanner } from "@/components/student/backlog-alert-banner";
@@ -59,11 +62,12 @@ function bandShortLabel(band: AttendanceBand): string {
 
 async function SubjectsContent() {
   const user = await requireRole("STUDENT");
-  const [{ allRecords, latestPerSubject }, settings, fullProfile] =
+  const [{ allRecords, latestPerSubject }, settings, fullProfile, approvedCredits] =
     await Promise.all([
       getStudentSubjectRecords(user.id),
       getOrCreateRiskSettings(),
       getStudentFullProfile(user, user.id),
+      getApprovedExemptionCredits(user.id),
     ]);
 
   const targetPct = settings.limits.attendancePct ?? 75;
@@ -82,6 +86,20 @@ async function SubjectsContent() {
     targetPct
   );
 
+  const compensatedOverall = computeOverallCompensatedAttendance(
+    latestPerSubject.map((r) => ({
+      subjectId: r.subjectId,
+      subjectCode: r.subject.code,
+      subjectName: r.subject.name,
+      period: r.period,
+      lecturesHeld: r.lecturesHeld,
+      lecturesAttended: r.lecturesAttended,
+      attendancePct: r.attendancePct,
+    })),
+    approvedCredits,
+    targetPct
+  );
+
   // Compute display totals across all latest subjects (never showing dashes)
   const displayRows = latestPerSubject.map((r) => {
     const subj = computeSubjectAttendance(
@@ -90,6 +108,16 @@ async function SubjectsContent() {
         lecturesAttended: r.lecturesAttended,
         attendancePct: r.attendancePct,
       },
+      targetPct
+    );
+    const subjCompensated = computeSubjectCompensatedAttendance(
+      {
+        subjectCode: r.subject.code,
+        lecturesHeld: r.lecturesHeld,
+        lecturesAttended: r.lecturesAttended,
+        attendancePct: r.attendancePct,
+      },
+      approvedCredits,
       targetPct
     );
     const displayCounts = deriveDisplayLectureCounts({
@@ -103,6 +131,7 @@ async function SubjectsContent() {
     return {
       record: r,
       subj,
+      subjCompensated,
       displayCounts,
       maxMarks,
       marksPct,
@@ -284,6 +313,33 @@ async function SubjectsContent() {
             </CardContent>
           </Card>
         </div>
+
+        {compensatedOverall.compensatedLectures > 0 && (
+          <Card className="border-[#86EFAC]/25 bg-[#111116]">
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+              <div className="flex items-center gap-2 text-[#86EFAC]">
+                <span className="inline-block h-2 w-2 rounded-full bg-[#86EFAC]" />
+                <span className="font-semibold">
+                  Approved OD / Medical Leave Compensation Applied (+
+                  {compensatedOverall.compensatedLectures} lecture
+                  {compensatedOverall.compensatedLectures === 1 ? "" : "s"})
+                </span>
+              </div>
+              <div className="font-mono text-white/80">
+                Raw:{" "}
+                <span className="text-white">
+                  {compensatedOverall.rawPct.toFixed(1)}%
+                </span>{" "}
+                → Effective:{" "}
+                <span className="font-bold text-[#86EFAC]">
+                  {compensatedOverall.compensatedPct.toFixed(1)}%
+                </span>{" "}
+                ({compensatedOverall.effectiveAttended}/
+                {compensatedOverall.rawHeld} lectures)
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Subject-Wise Attendance & Marks Table */}
         <Card>

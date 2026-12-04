@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Calculator, CheckCircle2, ShieldAlert } from "lucide-react";
+import { AlertCircle, Calculator, CheckCircle2, Info, ShieldAlert } from "lucide-react";
 import {
   calcLecturesNeeded,
   deriveDisplayLectureCounts,
@@ -55,21 +55,25 @@ export function AttendanceCalculator({
     }
   }, [selection, subjects, overallTotals]);
 
+  const parsedHeld = Number(held);
+  const maxAttendedAttr =
+    held.trim() !== "" && Number.isFinite(parsedHeld) && parsedHeld >= 0
+      ? Math.round(parsedHeld)
+      : undefined;
+
   const result = React.useMemo(() => {
-    const h = parseFloat(held);
-    const a = parseFloat(attended);
-    const t = parseFloat(target);
-    if (
-      !Number.isFinite(h) ||
-      !Number.isFinite(a) ||
-      !Number.isFinite(t) ||
-      h < 0 ||
-      a < 0
-    ) {
+    if (held.trim() === "" || attended.trim() === "") return null;
+    const h = Number(held);
+    const a = Number(attended);
+    const t = target.trim() === "" ? defaultTarget : Number(target);
+    if (!Number.isFinite(h) || !Number.isFinite(a) || !Number.isFinite(t)) {
       return null;
     }
     return calcLecturesNeeded(h, a, t);
-  }, [held, attended, target]);
+  }, [held, attended, target, defaultTarget]);
+
+  const isZeroHeld =
+    result && !result.invalid && Math.round(parsedHeld) === 0;
 
   function handleCalculate(e: React.FormEvent) {
     e.preventDefault();
@@ -135,10 +139,15 @@ export function AttendanceCalculator({
             id="calc-attended"
             type="number"
             min="0"
+            max={maxAttendedAttr}
             value={attended}
             onChange={(e) => setAttended(e.target.value)}
             placeholder="e.g. 28"
-            className="w-full rounded-xl border border-white/15 bg-[#09090B] px-3 py-2 font-mono text-sm text-[#F8F8FA] focus:outline-none focus:ring-2 focus:ring-[#ECF59B]"
+            className={`w-full rounded-xl border bg-[#09090B] px-3 py-2 font-mono text-sm text-[#F8F8FA] focus:outline-none focus:ring-2 ${
+              result?.invalid
+                ? "border-[#FB7185] focus:ring-[#FB7185]"
+                : "border-white/15 focus:ring-[#ECF59B]"
+            }`}
             required
           />
         </div>
@@ -151,7 +160,11 @@ export function AttendanceCalculator({
             >
               Target %
             </label>
-            <div className="flex items-center gap-1" role="group" aria-label="Target percentage presets">
+            <div
+              className="flex items-center gap-1"
+              role="group"
+              aria-label="Target percentage presets"
+            >
               {TARGET_PRESETS.map((preset) => {
                 const active = Number(target) === preset;
                 return (
@@ -186,7 +199,30 @@ export function AttendanceCalculator({
         </div>
       </div>
 
-      {result && (
+      {result && result.invalid && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-[#FB7185] bg-[#4C0519]/90 p-4 text-sm text-[#FFE4E6]"
+        >
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#FB7185]"
+            aria-hidden="true"
+          />
+          <p className="font-medium">{result.message}</p>
+        </div>
+      )}
+
+      {result && !result.invalid && isZeroHeld && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-xl border border-white/15 bg-white/[0.04] p-4 text-sm text-white/80"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-white/60" aria-hidden="true" />
+          <p className="font-medium">{result.message}</p>
+        </div>
+      )}
+
+      {result && !result.invalid && !isZeroHeld && (
         <div
           role="status"
           className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${

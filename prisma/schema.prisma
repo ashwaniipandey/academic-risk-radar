@@ -126,6 +126,9 @@ model User {
   createdTasks         StudentTask[]      @relation("TaskAssigner")
   studentNotes         FacultyNote[]      @relation("NoteStudent")
   authoredNotes        FacultyNote[]      @relation("NoteAuthor")
+  reviewedCondonations AdmitCardCondonation[] @relation("CondonationReviewer")
+  reviewedExemptions   AttendanceExemption[]  @relation("ExemptionReviewer")
+  parentCallLogs       ParentCallLog[]        @relation("MentorParentCalls")
 
   @@index([role])
   @@index([department])
@@ -434,14 +437,22 @@ model StudentProfile {
   currentSemester String?
   cgpa            Float?
   residenceType   ResidenceType @default(DAY_SCHOLAR)
-  hostelName      String?
-  roomNumber      String?
-  phone           String?
-  guardianName    String?
-  guardianPhone   String?
-  updatedAt       DateTime      @updatedAt
+  hostelName       String?
+  roomNumber       String?
+  phone            String?
+  address          String?
+  permanentAddress String?
+  avatarUrl        String?
+  emergencyContact String?
+  guardianName     String?
+  guardianPhone    String?
+  updatedAt        DateTime      @updatedAt
 
-  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student                User                    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  admitCardCondonations  AdmitCardCondonation[]
+  attendanceExemptions   AttendanceExemption[]
+  parentEscalationTokens ParentEscalationToken[]
+  parentCallLogs         ParentCallLog[]
 }
 
 model SemesterResult {
@@ -558,4 +569,112 @@ model FacultyNote {
   @@index([studentId, createdAt])
   @@index([authorId])
   @@index([subjectId])
+}
+
+enum CondonationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model AdmitCardCondonation {
+  id            String            @id @default(cuid())
+  studentId     String
+  term          String
+  attendancePct Float
+  status        CondonationStatus @default(PENDING)
+  reason        String
+  reviewedBy    String?
+  reviewRemarks String?
+  reviewedAt    DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  studentProfile StudentProfile @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+  reviewer       User?          @relation("CondonationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@unique([studentId, term])
+  @@index([studentId])
+  @@index([status])
+}
+
+enum ExemptionType {
+  MEDICAL
+  SPORTS_OD
+  HACKATHON_OD
+  COLLEGE_EVENT
+  OTHER
+}
+
+enum ExemptionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model AttendanceExemption {
+  id                  String          @id @default(cuid())
+  studentId           String
+  type                ExemptionType
+  subjectCode         String
+  startDate           DateTime
+  endDate             DateTime
+  missedLecturesCount Int             @default(1)
+  reason              String
+  documentUrl         String?
+  status              ExemptionStatus @default(PENDING)
+  reviewedBy          String?
+  reviewRemarks       String?
+  reviewedAt          DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  studentProfile StudentProfile @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+  reviewer       User?          @relation("ExemptionReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([studentId])
+  @@index([status])
+  @@index([subjectCode])
+  @@index([reviewedBy])
+}
+
+enum ParentCallOutcome {
+  CONNECTED_INFORMED
+  CALL_UNANSWERED
+  NUMBER_INVALID
+  MEETING_AGREED
+  PARENT_DISPUTED
+}
+
+model ParentEscalationToken {
+  id           String    @id @default(cuid())
+  studentId    String
+  token        String    @unique
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  lastViewedAt DateTime?
+  viewCount    Int       @default(0)
+
+  studentProfile StudentProfile @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([expiresAt])
+}
+
+model ParentCallLog {
+  id            String            @id @default(cuid())
+  studentId     String
+  mentorId      String
+  callDate      DateTime          @default(now())
+  callOutcome   ParentCallOutcome
+  guardianName  String?
+  guardianPhone String?
+  remarks       String
+  createdAt     DateTime          @default(now())
+
+  studentProfile StudentProfile @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+  mentor         User           @relation("MentorParentCalls", fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, callDate])
+  @@index([mentorId, callDate])
 }

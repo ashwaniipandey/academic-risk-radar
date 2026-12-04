@@ -5,6 +5,7 @@ export type TeacherNavHref =
   | "/teacher/classes"
   | "/teacher/students"
   | "/teacher/discipline"
+  | "/teacher/exemptions"
   | "/teacher/tasks-notes";
 
 export function getTeacherNavItems(activeHref: TeacherNavHref): PortalNavItem[] {
@@ -32,6 +33,12 @@ export function getTeacherNavItems(activeHref: TeacherNavHref): PortalNavItem[] 
       href: "/teacher/discipline",
       icon: "alert",
       active: activeHref === "/teacher/discipline",
+    },
+    {
+      label: "Exemptions & OD",
+      href: "/teacher/exemptions",
+      icon: "file",
+      active: activeHref === "/teacher/exemptions",
     },
     {
       label: "Tasks & Notes",

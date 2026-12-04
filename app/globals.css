@@ -264,3 +264,20 @@
 .radar-progress-slide {
   animation: radarSlide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  main {
+    background: #ffffff !important;
+    color: #09090b !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}

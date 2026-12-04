@@ -9,6 +9,8 @@ import {
   requireRole,
 } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
+import { computeOverallAttendance } from "@/lib/attendance";
+import { resolveExamTerm } from "@/lib/admit-card";
 import {
   createDisciplineRecordSchema,
   createFacultyNoteSchema,
@@ -19,6 +21,10 @@ import {
   type CreateStudentTaskInput,
   type UpdateDisciplineStatusInput,
 } from "@/lib/teacher/validation";
+import {
+  reviewExemptionSchema,
+  type ReviewExemptionInput,
+} from "@/lib/exemptions";
 
 export async function sendMentorReminderAction(
   studentId: string
@@ -449,4 +455,246 @@ export async function hodAddFacultyNoteAction(
 
   revalidateHodStudentPaths(data.studentId);
   return { ok: true, id: created.id };
+}
+
+const ReviewCondonationSchema = z.object({
+  condonationId: z.string().trim().optional(),
+  studentId: z.string().trim().min(1, "Student ID is required."),
+  term: z.string().trim().optional(),
+  decision: z.enum(["APPROVE", "REJECT"]),
+  remarks: z
+    .string()
+    .trim()
+    .min(3, "Please enter review remarks (at least 3 characters).")
+    .max(500, "Review remarks cannot exceed 500 characters."),
+});
+
+export async function reviewCondonation(input: {
+  condonationId?: string;
+  studentId: string;
+  term?: string;
+  decision: "APPROVE" | "REJECT";
+  remarks: string;
+}): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const user = await requireRole("HOD");
+
+  const parsed = ReviewCondonationSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid condonation decision.",
+    };
+  }
+
+  const data = parsed.data;
+  await assertCanViewStudent(user, data.studentId);
+
+  const student = await prisma.user.findUnique({
+    where: { id: data.studentId },
+    select: {
+      id: true,
+      name: true,
+      department: true,
+      mentorId: true,
+      studentProfile: {
+        select: { currentSemester: true },
+      },
+      academicRecords: {
+        select: {
+          subjectId: true,
+          period: true,
+          lecturesHeld: true,
+          lecturesAttended: true,
+          attendancePct: true,
+        },
+      },
+    },
+  });
+
+  if (!student || !user.department || student.department !== user.department) {
+    throw new PermissionError("Access denied to student condonation record", 403);
+  }
+
+  const overall = computeOverallAttendance(student.academicRecords, 75);
+  const resolvedTerm =
+    data.term?.trim() || resolveExamTerm(student.studentProfile?.currentSemester);
+  const nextStatus = data.decision === "APPROVE" ? "APPROVED" : "REJECTED";
+
+  // Ensure StudentProfile row exists to satisfy foreign key constraint
+  await prisma.studentProfile.upsert({
+    where: { studentId: student.id },
+    create: { studentId: student.id },
+    update: {},
+  });
+
+  const saved = data.condonationId
+    ? await prisma.admitCardCondonation.update({
+        where: { id: data.condonationId },
+        data: {
+          status: nextStatus,
+          reviewedBy: user.id,
+          reviewRemarks: data.remarks,
+          reviewedAt: new Date(),
+        },
+        select: { id: true },
+      })
+    : await prisma.admitCardCondonation.upsert({
+        where: {
+          studentId_term: {
+            studentId: student.id,
+            term: resolvedTerm,
+          },
+        },
+        create: {
+          studentId: student.id,
+          term: resolvedTerm,
+          attendancePct: overall.overallAttendancePct,
+          status: nextStatus,
+          reason: "HOD Desk Direct Review",
+          reviewedBy: user.id,
+          reviewRemarks: data.remarks,
+          reviewedAt: new Date(),
+        },
+        update: {
+          attendancePct: overall.overallAttendancePct,
+          status: nextStatus,
+          reviewedBy: user.id,
+          reviewRemarks: data.remarks,
+          reviewedAt: new Date(),
+        },
+        select: { id: true },
+      });
+
+  await prisma.alert.create({
+    data: {
+      userId: student.id,
+      studentId: student.id,
+      message: `End-Term Admit Card Condonation ${nextStatus} by HOD (${user.name ?? "HOD"}): ${data.remarks}`,
+      read: false,
+    },
+  });
+
+  if (student.mentorId && student.mentorId !== user.id) {
+    await prisma.alert.create({
+      data: {
+        userId: student.mentorId,
+        studentId: student.id,
+        message: `HOD ${nextStatus.toLowerCase()} exam condonation for ${student.name}: ${data.remarks}`,
+        read: false,
+      },
+    });
+  }
+
+  await logAudit({
+    actorId: user.id,
+    action: "ADMIT_CARD_CONDONATION_REVIEWED",
+    entity: "AdmitCardCondonation",
+    entityId: saved.id,
+    metadata: {
+      studentId: student.id,
+      term: resolvedTerm,
+      decision: data.decision,
+      status: nextStatus,
+      remarks: data.remarks,
+    },
+  });
+
+  revalidatePath("/hod");
+  revalidatePath("/hod/condonation");
+  revalidatePath("/student");
+  revalidatePath("/student/admit-card");
+  revalidateHodStudentPaths(student.id);
+
+  return { ok: true, id: saved.id };
+}
+
+export async function reviewExemption(
+  input: ReviewExemptionInput
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const user = await requireRole("HOD");
+
+  const parsed = reviewExemptionSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid exemption review.",
+    };
+  }
+
+  const data = parsed.data;
+  const existing = await prisma.attendanceExemption.findUnique({
+    where: { id: data.exemptionId },
+    select: {
+      id: true,
+      studentId: true,
+      subjectCode: true,
+      missedLecturesCount: true,
+      status: true,
+      studentProfile: {
+        select: {
+          student: { select: { department: true } },
+        },
+      },
+    },
+  });
+
+  if (!existing) {
+    return { ok: false, error: "Exemption request not found." };
+  }
+
+  await assertCanViewStudent(user, existing.studentId);
+
+  const studentDept = existing.studentProfile.student.department;
+  if (!user.department || studentDept !== user.department) {
+    throw new PermissionError("Access denied to student record", 403);
+  }
+
+  const nextStatus = data.decision === "APPROVE" ? "APPROVED" : "REJECTED";
+
+  const updated = await prisma.attendanceExemption.update({
+    where: { id: existing.id },
+    data: {
+      status: nextStatus,
+      reviewedBy: user.id,
+      reviewRemarks: data.remarks,
+      reviewedAt: new Date(),
+    },
+    select: { id: true },
+  });
+
+  await prisma.alert.create({
+    data: {
+      userId: existing.studentId,
+      studentId: existing.studentId,
+      message: `Your ${existing.subjectCode} OD/Medical exemption (${existing.missedLecturesCount} lectures) was ${nextStatus} by HOD (${user.name ?? "HOD"}): ${data.remarks}`,
+      read: false,
+    },
+  });
+
+  await logAudit({
+    actorId: user.id,
+    action: "ATTENDANCE_EXEMPTION_REVIEWED",
+    entity: "AttendanceExemption",
+    entityId: updated.id,
+    metadata: {
+      actorRole: "HOD",
+      studentId: existing.studentId,
+      subjectCode: existing.subjectCode,
+      missedLecturesCount: existing.missedLecturesCount,
+      fromStatus: existing.status,
+      toStatus: nextStatus,
+      remarks: data.remarks,
+    },
+  });
+
+  revalidatePath("/hod");
+  revalidatePath("/hod/exemptions");
+  revalidatePath("/teacher");
+  revalidatePath("/teacher/exemptions");
+  revalidatePath("/student");
+  revalidatePath("/student/exemptions");
+  revalidatePath("/student/subjects");
+  revalidateHodStudentPaths(existing.studentId);
+
+  return { ok: true, id: updated.id };
 }

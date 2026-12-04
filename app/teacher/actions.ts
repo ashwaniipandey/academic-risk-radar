@@ -21,6 +21,10 @@ import {
   type RecordAcademicUpdateInput,
   type UpdateDisciplineStatusInput,
 } from "@/lib/teacher/validation";
+import {
+  reviewExemptionSchema,
+  type ReviewExemptionInput,
+} from "@/lib/exemptions";
 
 function revalidateStudentFacingPaths(studentId: string) {
   revalidatePath("/teacher");
@@ -431,4 +435,85 @@ export async function createFacultyNoteAction(
   revalidateStudentFacingPaths(data.studentId);
 
   return { ok: true, id: created.id };
+}
+
+export async function reviewExemption(
+  input: ReviewExemptionInput
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const user = await requireRole("TEACHER");
+
+  const parsed = reviewExemptionSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid exemption review.",
+    };
+  }
+
+  const data = parsed.data;
+  const existing = await prisma.attendanceExemption.findUnique({
+    where: { id: data.exemptionId },
+    select: {
+      id: true,
+      studentId: true,
+      subjectCode: true,
+      missedLecturesCount: true,
+      status: true,
+    },
+  });
+
+  if (!existing) {
+    return { ok: false, error: "Exemption request not found." };
+  }
+
+  await assertCanViewStudent(user, existing.studentId);
+
+  const nextStatus = data.decision === "APPROVE" ? "APPROVED" : "REJECTED";
+
+  const updated = await prisma.attendanceExemption.update({
+    where: { id: existing.id },
+    data: {
+      status: nextStatus,
+      reviewedBy: user.id,
+      reviewRemarks: data.remarks,
+      reviewedAt: new Date(),
+    },
+    select: { id: true },
+  });
+
+  await prisma.alert.create({
+    data: {
+      userId: existing.studentId,
+      studentId: existing.studentId,
+      message: `Your ${existing.subjectCode} OD/Medical exemption (${existing.missedLecturesCount} lectures) was ${nextStatus} by Faculty (${user.name ?? "Teacher"}): ${data.remarks}`,
+      read: false,
+    },
+  });
+
+  await logAudit({
+    actorId: user.id,
+    action: "ATTENDANCE_EXEMPTION_REVIEWED",
+    entity: "AttendanceExemption",
+    entityId: updated.id,
+    metadata: {
+      actorRole: "TEACHER",
+      studentId: existing.studentId,
+      subjectCode: existing.subjectCode,
+      missedLecturesCount: existing.missedLecturesCount,
+      fromStatus: existing.status,
+      toStatus: nextStatus,
+      remarks: data.remarks,
+    },
+  });
+
+  revalidatePath("/teacher");
+  revalidatePath("/teacher/exemptions");
+  revalidatePath("/hod");
+  revalidatePath("/hod/exemptions");
+  revalidatePath("/student");
+  revalidatePath("/student/exemptions");
+  revalidatePath("/student/subjects");
+  revalidateStudentFacingPaths(existing.studentId);
+
+  return { ok: true, id: updated.id };
 }

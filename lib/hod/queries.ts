@@ -1,4 +1,4 @@
-import type { RiskLevel } from "@prisma/client";
+import type { CondonationStatus, RiskLevel } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   assertCanViewStudent,
@@ -6,6 +6,8 @@ import {
   type SessionUser,
 } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
+import { computeOverallAttendance } from "@/lib/attendance";
+import { resolveExamTerm } from "@/lib/admit-card";
 import { getOrCreateRiskSettings } from "@/lib/risk/service";
 import {
   computeAttendanceHeatmap,
@@ -583,5 +585,147 @@ export async function getHodDisciplineData(user: SessionUser) {
       regNo: s.studentProfile?.regNo ?? null,
       section: s.studentProfile?.section ?? null,
     })),
+  };
+}
+
+export interface HodCondonationRow {
+  studentId: string;
+  studentName: string;
+  studentEmail: string;
+  regNo: string | null;
+  section: string | null;
+  term: string;
+  overallAttendancePct: number;
+  activeUmcCount: number;
+  condonationId: string | null;
+  condonationStatus: CondonationStatus | null;
+  reason: string | null;
+  reviewRemarks: string | null;
+  reviewedAt: string | null;
+  isDetainedCritical: boolean;
+}
+
+export async function getHodCondonationDeskData(user: SessionUser): Promise<{
+  department: string;
+  metrics: {
+    totalDefaulters: number;
+    pendingRequests: number;
+    detainedCount: number;
+    approvedCount: number;
+  };
+  rows: HodCondonationRow[];
+}> {
+  const department = requireDepartment(user);
+
+  const students = await prisma.user.findMany({
+    where: { role: "STUDENT", active: true, department },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      studentProfile: {
+        select: {
+          regNo: true,
+          section: true,
+          currentSemester: true,
+          admitCardCondonations: {
+            orderBy: { updatedAt: "desc" },
+            take: 1,
+            select: {
+              id: true,
+              term: true,
+              status: true,
+              reason: true,
+              reviewRemarks: true,
+              reviewedAt: true,
+            },
+          },
+        },
+      },
+      academicRecords: {
+        select: {
+          subjectId: true,
+          period: true,
+          lecturesHeld: true,
+          lecturesAttended: true,
+          attendancePct: true,
+        },
+      },
+      disciplineRecords: {
+        where: {
+          category: "UMC",
+          status: { in: ["ACTIVE", "UNDER_REVIEW"] },
+        },
+        select: { id: true },
+      },
+    },
+  });
+
+  const rows: HodCondonationRow[] = [];
+  let totalDefaulters = 0;
+  let pendingRequests = 0;
+  let detainedCount = 0;
+  let approvedCount = 0;
+
+  for (const s of students) {
+    const overall = computeOverallAttendance(s.academicRecords, 75);
+    const pct = overall.totalSubjects > 0 ? overall.overallAttendancePct : 0;
+    const latestCond = s.studentProfile?.admitCardCondonations[0] ?? null;
+    const activeUmcCount = s.disciplineRecords.length;
+    const isDefaulter = overall.totalSubjects > 0 && pct < 75;
+
+    if (isDefaulter) {
+      totalDefaulters += 1;
+    }
+
+    const isDetainedCritical =
+      (overall.totalSubjects > 0 && pct < 65) ||
+      activeUmcCount > 0 ||
+      latestCond?.status === "REJECTED";
+
+    if (latestCond?.status === "APPROVED") {
+      approvedCount += 1;
+    } else if (isDetainedCritical && (isDefaulter || activeUmcCount > 0 || latestCond?.status === "REJECTED")) {
+      detainedCount += 1;
+    } else if (pct >= 65 && pct < 75) {
+      pendingRequests += 1;
+    }
+
+    if (isDefaulter || latestCond || activeUmcCount > 0) {
+      rows.push({
+        studentId: s.id,
+        studentName: s.name,
+        studentEmail: s.email,
+        regNo: s.studentProfile?.regNo ?? null,
+        section: s.studentProfile?.section ?? null,
+        term:
+          latestCond?.term ??
+          resolveExamTerm(s.studentProfile?.currentSemester),
+        overallAttendancePct: pct,
+        activeUmcCount,
+        condonationId: latestCond?.id ?? null,
+        condonationStatus: latestCond?.status ?? null,
+        reason: latestCond?.reason ?? null,
+        reviewRemarks: latestCond?.reviewRemarks ?? null,
+        reviewedAt: latestCond?.reviewedAt
+          ? latestCond.reviewedAt.toISOString()
+          : null,
+        isDetainedCritical,
+      });
+    }
+  }
+
+  rows.sort((a, b) => a.overallAttendancePct - b.overallAttendancePct);
+
+  return {
+    department,
+    metrics: {
+      totalDefaulters,
+      pendingRequests,
+      detainedCount,
+      approvedCount,
+    },
+    rows,
   };
 }
