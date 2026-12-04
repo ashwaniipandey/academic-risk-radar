@@ -32,12 +32,14 @@ interface EnrolledSubjectOption {
 interface TeacherStudentActionsProps {
   studentId: string;
   studentName: string;
+  mentor?: { name: string; email: string } | null;
   subjects: EnrolledSubjectOption[];
 }
 
 export function TeacherStudentActions({
   studentId,
   studentName,
+  mentor = null,
   subjects,
 }: TeacherStudentActionsProps) {
   const router = useRouter();
@@ -56,6 +58,7 @@ export function TeacherStudentActions({
   const [discTitle, setDiscTitle] = React.useState("");
   const [discDesc, setDiscDesc] = React.useState("");
   const [discAction, setDiscAction] = React.useState("");
+  const [referTo, setReferTo] = React.useState<"HOD" | "MENTOR" | "BOTH">("BOTH");
   const [incidentDate, setIncidentDate] = React.useState(
     new Date().toISOString().slice(0, 10)
   );
@@ -94,6 +97,7 @@ export function TeacherStudentActions({
       description: discDesc,
       actionTaken: discAction || undefined,
       incidentDate: incidentDate || undefined,
+      referTo,
     });
 
     setSubmitting(false);
@@ -250,6 +254,59 @@ export function TeacherStudentActions({
         {/* Tab 1: Discipline */}
         {tab === "discipline" && (
           <form onSubmit={handleDisciplineSubmit} className="space-y-3">
+            <div className="rounded-lg border border-white/10 bg-[#0B0B10] px-3 py-2 text-xs">
+              <span className="font-medium text-white/60">Assigned Mentor: </span>
+              {mentor ? (
+                <span className="font-semibold text-[#86EFAC]">
+                  {mentor.name} ({mentor.email})
+                </span>
+              ) : (
+                <span className="text-amber-300">No Mentor Assigned</span>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-white/70">
+                Refer Case To
+              </span>
+              <div
+                className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+                role="radiogroup"
+                aria-label="Refer case to"
+              >
+                {(
+                  [
+                    { value: "HOD", label: "Refer to HOD" },
+                    { value: "MENTOR", label: "Refer to Assigned Mentor" },
+                    { value: "BOTH", label: "Both HOD and Mentor" },
+                  ] as const
+                ).map((opt) => {
+                  const active = referTo === opt.value;
+                  return (
+                    <label
+                      key={opt.value}
+                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-[11px] font-medium transition-colors ${
+                        active
+                          ? "border-[#ECF59B]/60 bg-[#ECF59B]/12 text-[#ECF59B]"
+                          : "border-white/12 bg-[#0B0B10] text-white/70 hover:border-white/25"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="student-action-refer-to"
+                        value={opt.value}
+                        checked={active}
+                        onChange={() => setReferTo(opt.value)}
+                        disabled={submitting}
+                        className="accent-[#ECF59B]"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-white/70">

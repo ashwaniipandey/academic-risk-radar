@@ -208,4 +208,82 @@ describe("teacher actions & validation", () => {
       })
     );
   });
+
+  it("routes UMC referral notifications strictly to HOD or Mentor when referTo is set", async () => {
+    // 1. Refer to HOD only
+    mockPrisma.user.findUnique
+      .mockResolvedValueOnce({
+        role: "STUDENT",
+        mentorId: "mentor-cse",
+        department: "CSE",
+      })
+      .mockResolvedValueOnce({
+        id: "stu-1",
+        name: "Rohan Verma",
+        mentorId: "mentor-cse",
+        department: "CSE",
+      });
+    mockPrisma.disciplineRecord.create.mockResolvedValueOnce({ id: "disc-hod" });
+    mockPrisma.user.findMany.mockResolvedValueOnce([{ id: "hod-cse" }]);
+
+    const hodOnly = await createDisciplineRecordAction({
+      studentId: "stu-1",
+      category: "UMC",
+      severity: "HIGH",
+      title: "HOD-referred case",
+      description: "Referred strictly to department HOD.",
+      referTo: "HOD",
+    });
+
+    expect(hodOnly).toEqual({ ok: true, id: "disc-hod" });
+    expect(mockPrisma.alert.create).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.alert.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ userId: "hod-cse" }),
+      })
+    );
+
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue({
+      user: {
+        id: "teacher-cse",
+        name: "Prof. Sharma",
+        email: "sharma@uni.edu",
+        role: "TEACHER",
+        department: "CSE",
+      },
+    });
+
+    // 2. Refer to Assigned Mentor only
+    mockPrisma.user.findUnique
+      .mockResolvedValueOnce({
+        role: "STUDENT",
+        mentorId: "mentor-cse",
+        department: "CSE",
+      })
+      .mockResolvedValueOnce({
+        id: "stu-1",
+        name: "Rohan Verma",
+        mentorId: "mentor-cse",
+        department: "CSE",
+      });
+    mockPrisma.disciplineRecord.create.mockResolvedValueOnce({ id: "disc-m" });
+
+    const mentorOnly = await createDisciplineRecordAction({
+      studentId: "stu-1",
+      category: "DISCIPLINE",
+      severity: "MEDIUM",
+      title: "Mentor counselling referral",
+      description: "Referred to assigned mentor for follow-up.",
+      referTo: "MENTOR",
+    });
+
+    expect(mentorOnly).toEqual({ ok: true, id: "disc-m" });
+    expect(mockPrisma.alert.create).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.alert.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ userId: "mentor-cse" }),
+      })
+    );
+  });
 });

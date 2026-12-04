@@ -5,6 +5,12 @@ import { requireRole } from "@/lib/permissions";
 import { getStudentNavItems } from "@/lib/student-nav";
 import { getStudentHomeData } from "@/lib/student/queries";
 import { getStudentFullProfile } from "@/lib/students/full-profile";
+import {
+  deriveDisplayLectureCounts,
+  deriveStandingGrade,
+  detectStudentBacklogs,
+} from "@/lib/attendance";
+import { BacklogAlertBanner } from "@/components/student/backlog-alert-banner";
 import { PortalShell } from "@/components/portal-shell";
 import { RiskBadge } from "@/components/risk-badge";
 import { StudentAlertBell } from "@/app/student/student-alert-bell";
@@ -66,6 +72,17 @@ async function StudentHomeContent() {
     ? (latestRisk.reasons as string[])
     : [];
 
+  const backlog = detectStudentBacklogs(
+    data.subjectRecords.map((r) => ({
+      subjectCode: r.subjectCode,
+      subjectName: r.subjectName,
+      internalMarks: r.internalMarks,
+      maxMarks: r.maxMarks,
+      grade: r.grade,
+    })),
+    fullProfile?.semesterResults ?? []
+  );
+
   const navItems = getStudentNavItems("/student");
 
   // Build a custom PortalShell header with the student alert bell
@@ -79,6 +96,8 @@ async function StudentHomeContent() {
       studentAlerts={data.alerts}
     >
       <div className="space-y-6">
+        <BacklogAlertBanner backlog={backlog} />
+
         {/* Compact My Academic & Campus Profile Strip */}
         <Card>
           <CardHeader className="pb-3 flex flex-row flex-wrap items-center justify-between gap-3">
@@ -251,14 +270,24 @@ async function StudentHomeContent() {
                   <TableRow>
                     <TableHead>Subject</TableHead>
                     <TableHead className="text-right">Attendance</TableHead>
-                    <TableHead className="text-right">Marks</TableHead>
+                    <TableHead className="text-right">Term / Total Marks</TableHead>
+                    <TableHead className="text-center">Grade</TableHead>
                     <TableHead className="text-right">Assignments</TableHead>
                     <TableHead></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.subjectRecords.map((r) => {
-                    const weak = isWeak(r.attendancePct, r.internalMarks);
+                    const counts = deriveDisplayLectureCounts({
+                      lecturesHeld: r.lecturesHeld,
+                      lecturesAttended: r.lecturesAttended,
+                      attendancePct: r.attendancePct,
+                    });
+                    const maxMarks = r.maxMarks && r.maxMarks > 0 ? r.maxMarks : 100;
+                    const marksPct = Math.round((r.internalMarks / maxMarks) * 1000) / 10;
+                    const grade = deriveStandingGrade(r.internalMarks, maxMarks, r.grade);
+                    const isBacklog = grade === "F" || marksPct < 40;
+                    const weak = isWeak(r.attendancePct, marksPct) || isBacklog;
                     return (
                       <TableRow
                         key={r.subjectId}
@@ -266,25 +295,53 @@ async function StudentHomeContent() {
                       >
                         <TableCell className="font-medium">
                           <span className="block text-sm">{r.subjectName}</span>
-                          <span className="text-xs text-muted-foreground">{r.subjectCode}</span>
+                          <span className="text-xs font-mono text-muted-foreground">
+                            {r.subjectCode} · {r.period}
+                          </span>
                         </TableCell>
                         <TableCell className="text-right text-sm">
-                          <span className={r.attendancePct < 75 ? "text-amber-300 font-semibold" : ""}>
+                          <span className={r.attendancePct < 75 ? "text-amber-300 font-semibold font-mono" : "font-mono"}>
                             {r.attendancePct.toFixed(1)}%
                           </span>
-                        </TableCell>
-                        <TableCell className="text-right text-sm">
-                          <span className={r.internalMarks < 40 ? "text-amber-300 font-semibold" : ""}>
-                            {r.internalMarks.toFixed(1)}
+                          <span className="block font-mono text-[11px] text-muted-foreground">
+                            {counts.lecturesAttended}/{counts.lecturesHeld} lec
                           </span>
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs">
+                          <span className={isBacklog ? "text-[#FF8C73] font-semibold" : "text-white"}>
+                            {r.internalMarks.toFixed(1)} / {maxMarks.toFixed(0)}
+                          </span>
+                          <span className="block text-[11px] text-muted-foreground">
+                            {marksPct.toFixed(1)}%
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Badge
+                            variant={isBacklog ? "outline" : "secondary"}
+                            className={`font-mono text-[11px] ${
+                              isBacklog
+                                ? "border-[#FF8C73]/45 bg-[#FF8C73]/15 text-[#FF8C73]"
+                                : ""
+                            }`}
+                          >
+                            {grade}
+                          </Badge>
                         </TableCell>
                         <TableCell className="text-right text-sm text-muted-foreground">
                           {assignmentRate(r.assignmentsSubmitted, r.assignmentsTotal)}
                         </TableCell>
                         <TableCell>
-                          {weak && (
+                          {isBacklog ? (
+                            <Badge variant="outline" className="text-[10px] border-[#FF8C73]/45 bg-[#FF8C73]/15 text-[#FF8C73]">
+                              Re-appear / Backlog
+                            </Badge>
+                          ) : weak ? (
                             <Badge variant="outline" className="text-[10px] border-amber-400/35 bg-amber-400/15 text-amber-300">
                               Needs attention
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[10px] border-emerald-400/35 bg-emerald-500/15 text-emerald-300">
+                              On track
                             </Badge>
                           )}
                         </TableCell>

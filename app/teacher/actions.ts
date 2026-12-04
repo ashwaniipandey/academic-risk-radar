@@ -163,6 +163,18 @@ export async function createDisciplineRecordAction(
       ? new Date(data.incidentDate.trim())
       : new Date();
 
+  const referTo = data.referTo ?? "BOTH";
+  const referLabel =
+    referTo === "HOD"
+      ? "HOD"
+      : referTo === "MENTOR"
+        ? "Assigned Mentor"
+        : "Both HOD & Mentor";
+  const trimmedAction = data.actionTaken?.trim();
+  const storedActionTaken = trimmedAction
+    ? `${trimmedAction} [Referred to: ${referLabel}]`
+    : `[Referred to: ${referLabel}]`;
+
   const created = await prisma.disciplineRecord.create({
     data: {
       studentId: data.studentId,
@@ -171,7 +183,7 @@ export async function createDisciplineRecordAction(
       severity: data.severity,
       title: data.title,
       description: data.description,
-      actionTaken: data.actionTaken?.trim() || null,
+      actionTaken: storedActionTaken,
       status: "ACTIVE",
       incidentDate,
     },
@@ -188,18 +200,17 @@ export async function createDisciplineRecordAction(
       category: data.category,
       severity: data.severity,
       title: data.title,
+      referTo,
     },
   });
 
   const alertRecipients = new Set<string>();
-  if (student.mentorId) {
+  const shouldNotifyMentor = referTo === "MENTOR" || referTo === "BOTH";
+  const shouldNotifyHod = referTo === "HOD" || referTo === "BOTH";
+
+  if (shouldNotifyMentor && student.mentorId) {
     alertRecipients.add(student.mentorId);
   }
-
-  const shouldNotifyHod =
-    data.category === "UMC" ||
-    data.severity === "HIGH" ||
-    data.severity === "CRITICAL";
 
   if (shouldNotifyHod && student.department) {
     const hods = await prisma.user.findMany({

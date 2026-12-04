@@ -3,14 +3,20 @@ import { RadarLoader } from "@/components/ui/radar-loader";
 import { requireRole } from "@/lib/permissions";
 import { getStudentNavItems } from "@/lib/student-nav";
 import { getStudentSubjectRecords } from "@/lib/student/queries";
+import { getStudentFullProfile } from "@/lib/students/full-profile";
 import { getOrCreateRiskSettings } from "@/lib/risk/service";
 import {
   computeOverallAttendance,
   computeSubjectAttendance,
+  computeTermAttendanceHistory,
+  deriveDisplayLectureCounts,
+  deriveStandingGrade,
+  detectStudentBacklogs,
   type AttendanceBand,
 } from "@/lib/attendance";
 import { PortalShell } from "@/components/portal-shell";
 import { AttendanceCalculator } from "@/app/student/subjects/attendance-calculator";
+import { BacklogAlertBanner } from "@/components/student/backlog-alert-banner";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -23,6 +29,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -52,10 +59,12 @@ function bandShortLabel(band: AttendanceBand): string {
 
 async function SubjectsContent() {
   const user = await requireRole("STUDENT");
-  const [{ latestPerSubject }, settings] = await Promise.all([
-    getStudentSubjectRecords(user.id),
-    getOrCreateRiskSettings(),
-  ]);
+  const [{ allRecords, latestPerSubject }, settings, fullProfile] =
+    await Promise.all([
+      getStudentSubjectRecords(user.id),
+      getOrCreateRiskSettings(),
+      getStudentFullProfile(user, user.id),
+    ]);
 
   const targetPct = settings.limits.attendancePct ?? 75;
   const passMark = settings.limits.passMarksPct ?? 40;
@@ -71,6 +80,89 @@ async function SubjectsContent() {
       attendancePct: r.attendancePct,
     })),
     targetPct
+  );
+
+  // Compute display totals across all latest subjects (never showing dashes)
+  const displayRows = latestPerSubject.map((r) => {
+    const subj = computeSubjectAttendance(
+      {
+        lecturesHeld: r.lecturesHeld,
+        lecturesAttended: r.lecturesAttended,
+        attendancePct: r.attendancePct,
+      },
+      targetPct
+    );
+    const displayCounts = deriveDisplayLectureCounts({
+      lecturesHeld: r.lecturesHeld,
+      lecturesAttended: r.lecturesAttended,
+      attendancePct: r.attendancePct,
+    });
+    const maxMarks = r.maxMarks && r.maxMarks > 0 ? r.maxMarks : 100;
+    const marksPct = Math.round((r.internalMarks / maxMarks) * 1000) / 10;
+    const grade = deriveStandingGrade(r.internalMarks, maxMarks, r.grade);
+    return {
+      record: r,
+      subj,
+      displayCounts,
+      maxMarks,
+      marksPct,
+      grade,
+    };
+  });
+
+  const totalClassesHeld = displayRows.reduce(
+    (sum, item) => sum + item.displayCounts.lecturesHeld,
+    0
+  );
+  const totalClassesAttended = displayRows.reduce(
+    (sum, item) => sum + item.displayCounts.lecturesAttended,
+    0
+  );
+  const footerAggregatePct =
+    totalClassesHeld > 0
+      ? Math.round((totalClassesAttended / totalClassesHeld) * 1000) / 10
+      : overall.overallAttendancePct;
+  const footerBand: AttendanceBand =
+    displayRows.length === 0
+      ? "SAFE"
+      : footerAggregatePct < 50
+        ? "CRITICAL"
+        : footerAggregatePct < targetPct
+          ? "WARNING"
+          : "SAFE";
+
+  const totalInternalMarks = displayRows.reduce(
+    (sum, item) => sum + item.record.internalMarks,
+    0
+  );
+  const totalMaxMarks = displayRows.reduce(
+    (sum, item) => sum + item.maxMarks,
+    0
+  );
+
+  const termHistory = computeTermAttendanceHistory(
+    allRecords.map((r) => ({
+      subjectId: r.subjectId,
+      subjectCode: r.subject.code,
+      subjectName: r.subject.name,
+      period: r.period,
+      lecturesHeld: r.lecturesHeld,
+      lecturesAttended: r.lecturesAttended,
+      attendancePct: r.attendancePct,
+    })),
+    targetPct
+  );
+
+  const backlog = detectStudentBacklogs(
+    latestPerSubject.map((r) => ({
+      subjectCode: r.subject.code,
+      subjectName: r.subject.name,
+      internalMarks: r.internalMarks,
+      maxMarks: r.maxMarks,
+      grade: r.grade,
+    })),
+    fullProfile?.semesterResults ?? [],
+    passMark
   );
 
   const overallBadgeText =
@@ -90,6 +182,8 @@ async function SubjectsContent() {
       title="My Subjects"
     >
       <div className="space-y-6">
+        <BacklogAlertBanner backlog={backlog} />
+
         {/* Overall Attendance Summary Bento Strip */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card className="card-raised">
@@ -99,7 +193,7 @@ async function SubjectsContent() {
                 <CardTitle className="font-mono text-2xl">
                   {overall.totalSubjects > 0
                     ? `${overall.overallAttendancePct.toFixed(1)}%`
-                    : "—"}
+                    : "0.0%"}
                 </CardTitle>
                 <Badge
                   variant="outline"
@@ -118,7 +212,7 @@ async function SubjectsContent() {
                 ? "Waiting for imported records"
                 : overall.isExact
                   ? "Exact weighted lecture aggregate"
-                  : "Average of reported percentages"}
+                  : "Derived aggregate across subjects"}
             </CardContent>
           </Card>
 
@@ -148,15 +242,13 @@ async function SubjectsContent() {
             <CardHeader className="pb-2">
               <CardDescription>Classes Attended / Held</CardDescription>
               <CardTitle className="font-mono text-2xl">
-                {overall.totalLecturesHeld > 0
-                  ? `${overall.totalLecturesAttended} / ${overall.totalLecturesHeld}`
-                  : "Not logged yet"}
+                {`${totalClassesAttended} / ${totalClassesHeld}`}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              {overall.totalLecturesHeld > 0
+              {overall.isExact
                 ? `Exact across ${overall.exactSubjectCount} subject${overall.exactSubjectCount === 1 ? "" : "s"}`
-                : "Legacy percentage-only records"}
+                : "Includes derived lecture counts"}
             </CardContent>
           </Card>
 
@@ -164,7 +256,7 @@ async function SubjectsContent() {
             <CardHeader className="pb-2">
               <CardDescription>Target Action ({targetPct}%)</CardDescription>
               <CardTitle className="text-base font-semibold leading-snug">
-                {overall.isExact ? (
+                {overall.totalSubjects > 0 && totalClassesHeld > 0 ? (
                   overall.neededForTarget != null && overall.neededForTarget > 0 ? (
                     <span className="text-[#ECF59B]">
                       Attend next {overall.neededForTarget} lecture
@@ -172,7 +264,7 @@ async function SubjectsContent() {
                     </span>
                   ) : (
                     <span className="text-emerald-300">
-                      Safe buffer: can miss up to {overall.canMiss} lecture
+                      Safe buffer: miss up to {overall.canMiss} lecture
                       {overall.canMiss === 1 ? "" : "s"}
                     </span>
                   )
@@ -188,7 +280,7 @@ async function SubjectsContent() {
                 ? overall.neededForTarget && overall.neededForTarget > 0
                   ? `Consecutive lectures needed for ${targetPct}%`
                   : `While keeping overall ≥ ${targetPct}%`
-                : "Prefill lecture counts manually"}
+                : "Simulate scenarios below"}
             </CardContent>
           </Card>
         </div>
@@ -197,15 +289,15 @@ async function SubjectsContent() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">
-              Subject-Wise Attendance &amp; Marks
+              Subject-Wise Attendance &amp; Term Marks Breakdown
             </CardTitle>
             <CardDescription>
-              Latest period per subject. Attendance below {targetPct}% or
-              marks below {passMark}% are flagged.
+              Latest period per subject. Attendance below {targetPct}%, marks
+              below {passMark}%, or grade F are flagged for remedial review.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
-            {latestPerSubject.length === 0 ? (
+            {displayRows.length === 0 ? (
               <p className="p-6 text-sm text-muted-foreground">
                 No academic records found. Check back once your data has been
                 imported.
@@ -218,100 +310,157 @@ async function SubjectsContent() {
                     <TableHead className="text-right">Classes Held</TableHead>
                     <TableHead className="text-right">Attended</TableHead>
                     <TableHead className="text-right">Attendance %</TableHead>
-                    <TableHead className="text-right">Marks</TableHead>
+                    <TableHead className="text-right">Term / Total Marks</TableHead>
                     <TableHead className="text-center">Grade</TableHead>
                     <TableHead className="text-right">Assignments</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {latestPerSubject.map((r) => {
-                    const subj = computeSubjectAttendance(
-                      {
-                        lecturesHeld: r.lecturesHeld,
-                        lecturesAttended: r.lecturesAttended,
-                        attendancePct: r.attendancePct,
-                      },
-                      targetPct
-                    );
-                    const weakMarks = r.internalMarks < passMark;
-                    const weak = subj.band !== "SAFE" || weakMarks;
-                    const assignRate =
-                      r.assignmentsTotal > 0
-                        ? `${r.assignmentsSubmitted}/${r.assignmentsTotal}`
-                        : "N/A";
-                    const maxMarks = r.maxMarks ?? 100;
+                  {displayRows.map(
+                    ({ record: r, subj, displayCounts, maxMarks, marksPct, grade }) => {
+                      const isBacklogGrade = grade === "F" || marksPct < passMark;
+                      const weak = subj.band !== "SAFE" || isBacklogGrade;
+                      const assignRate =
+                        r.assignmentsTotal > 0
+                          ? `${r.assignmentsSubmitted}/${r.assignmentsTotal}`
+                          : "0/0";
 
-                    return (
-                      <TableRow
-                        key={r.subjectId}
-                        className={weak ? "bg-amber-400/[0.06]" : ""}
-                      >
-                        <TableCell className="font-medium">
-                          <span className="block text-sm">{r.subject.name}</span>
-                          <span className="text-xs font-mono text-muted-foreground">
-                            {r.subject.code} · {r.period}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                          {subj.lecturesHeld !== null ? subj.lecturesHeld : "—"}
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                          {subj.lecturesAttended !== null
-                            ? subj.lecturesAttended
-                            : "—"}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Badge
-                            variant="outline"
-                            className={`font-mono text-[11px] ${bandBadgeStyle(subj.band)}`}
-                          >
-                            {subj.attendancePct.toFixed(1)}% ·{" "}
-                            {bandShortLabel(subj.band)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
-                          <span
-                            className={
-                              weakMarks ? "text-amber-300 font-semibold" : ""
-                            }
-                          >
-                            {r.internalMarks.toFixed(1)} / {maxMarks.toFixed(0)}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {r.grade ? (
-                            <Badge variant="secondary" className="font-mono text-[11px]">
-                              {r.grade}
-                            </Badge>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                          {assignRate}
-                        </TableCell>
-                        <TableCell>
-                          {weak ? (
+                      return (
+                        <TableRow
+                          key={r.subjectId}
+                          className={weak ? "bg-amber-400/[0.06]" : ""}
+                        >
+                          <TableCell className="font-medium">
+                            <span className="block text-sm">{r.subject.name}</span>
+                            <span className="text-xs font-mono text-muted-foreground">
+                              {r.subject.code} · {r.period}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right font-mono text-sm text-white/85">
+                            {displayCounts.lecturesHeld}
+                            {displayCounts.isDerived && (
+                              <span className="ml-1 text-[10px] text-white/40">
+                                est.
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right font-mono text-sm text-white/85">
+                            {displayCounts.lecturesAttended}
+                            {displayCounts.isDerived && (
+                              <span className="ml-1 text-[10px] text-white/40">
+                                est.
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
                             <Badge
                               variant="outline"
-                              className="text-[10px] border-amber-400/35 bg-amber-400/15 text-amber-300"
+                              className={`font-mono text-[11px] ${bandBadgeStyle(subj.band)}`}
                             >
-                              Needs attention
+                              {subj.attendancePct.toFixed(1)}% ·{" "}
+                              {bandShortLabel(subj.band)}
                             </Badge>
-                          ) : (
+                          </TableCell>
+                          <TableCell className="text-right font-mono text-xs">
+                            <div
+                              className={
+                                isBacklogGrade
+                                  ? "text-[#FF8C73] font-semibold"
+                                  : "text-white font-medium"
+                              }
+                            >
+                              {r.internalMarks.toFixed(1)} / {maxMarks.toFixed(0)}
+                            </div>
+                            <div className="text-[11px] text-white/50">
+                              Assessment: {marksPct.toFixed(1)}%
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-center">
                             <Badge
-                              variant="outline"
-                              className="text-[10px] border-emerald-400/35 bg-emerald-500/15 text-emerald-300"
+                              variant={isBacklogGrade ? "outline" : "secondary"}
+                              className={`font-mono text-[11px] ${
+                                isBacklogGrade
+                                  ? "border-[#FF8C73]/45 bg-[#FF8C73]/15 text-[#FF8C73]"
+                                  : ""
+                              }`}
                             >
-                              On track
+                              {grade}
                             </Badge>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                          </TableCell>
+                          <TableCell className="text-right font-mono text-sm text-muted-foreground">
+                            {assignRate}
+                          </TableCell>
+                          <TableCell>
+                            {isBacklogGrade ? (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] border-[#FF8C73]/45 bg-[#FF8C73]/15 text-[#FF8C73]"
+                              >
+                                Re-appear / Backlog
+                              </Badge>
+                            ) : weak ? (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] border-amber-400/35 bg-amber-400/15 text-amber-300"
+                              >
+                                Needs attention
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] border-emerald-400/35 bg-emerald-500/15 text-emerald-300"
+                              >
+                                On track
+                              </Badge>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
+                  )}
                 </TableBody>
+                <TableFooter>
+                  <TableRow className="bg-[#16161E] font-semibold text-white">
+                    <TableCell className="font-display text-xs uppercase tracking-wider text-[#ECF59B]">
+                      Aggregate Total ({displayRows.length} Subjects)
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm text-white">
+                      {totalClassesHeld}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm text-white">
+                      {totalClassesAttended}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Badge
+                        variant="outline"
+                        className={`font-mono text-[11px] ${bandBadgeStyle(footerBand)}`}
+                      >
+                        {footerAggregatePct.toFixed(1)}% ·{" "}
+                        {bandShortLabel(footerBand)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-xs text-white/85">
+                      {totalInternalMarks.toFixed(1)} / {totalMaxMarks.toFixed(0)}
+                    </TableCell>
+                    <TableCell className="text-center font-mono text-xs text-white/60">
+                      {totalMaxMarks > 0
+                        ? `${((totalInternalMarks / totalMaxMarks) * 100).toFixed(1)}%`
+                        : "—"}
+                    </TableCell>
+                    <TableCell />
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-mono ${bandBadgeStyle(footerBand)}`}
+                      >
+                        {footerBand === "SAFE"
+                          ? `SAFE (≥${targetPct}%)`
+                          : `BELOW ${targetPct}%`}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                </TableFooter>
               </Table>
             )}
           </CardContent>
@@ -321,15 +470,21 @@ async function SubjectsContent() {
         {latestPerSubject.length > 0 && (
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Attendance Calculator</CardTitle>
+              <CardTitle className="text-base">
+                Attendance Calculator (Attend vs. Safe Skip Allowance)
+              </CardTitle>
               <CardDescription>
-                Subject lecture counts are prefilled automatically when
-                available. Adjust numbers to simulate scenarios.
+                Calculate consecutive lectures needed to recover or upcoming classes
+                you can safely miss across the Overall Aggregate or any subject.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <AttendanceCalculator
                 defaultTarget={targetPct}
+                overallTotals={{
+                  held: totalClassesHeld,
+                  attended: totalClassesAttended,
+                }}
                 subjects={latestPerSubject.map((r) => ({
                   subjectId: r.subjectId,
                   subjectCode: r.subject.code,
@@ -345,6 +500,85 @@ async function SubjectsContent() {
                   assignmentsTotal: r.assignmentsTotal,
                 }))}
               />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Term-wise Historical Attendance & Semester Results */}
+        {(termHistory.length > 0 ||
+          (fullProfile && fullProfile.semesterResults.length > 0)) && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">
+                Term-Wise Historical Attendance &amp; Semester Record
+              </CardTitle>
+              <CardDescription>
+                Aggregate attendance across recorded academic periods and semester TGPA history.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {termHistory.length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {termHistory.map((term) => (
+                    <div
+                      key={term.period}
+                      className="rounded-xl border border-white/10 bg-[#0B0B10] p-3.5 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold text-[#ECF59B]">
+                          Period {term.period}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className={`font-mono text-[10px] ${bandBadgeStyle(term.band)}`}
+                        >
+                          {term.overallAttendancePct.toFixed(1)}% ·{" "}
+                          {bandShortLabel(term.band)}
+                        </Badge>
+                      </div>
+                      <p className="font-mono text-xs text-white/75">
+                        {term.totalLecturesAttended} / {term.totalLecturesHeld} classes ·{" "}
+                        {term.totalSubjects} subject(s)
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {fullProfile && fullProfile.semesterResults.length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {fullProfile.semesterResults.map((sem) => (
+                    <div
+                      key={sem.id}
+                      className="rounded-xl border border-white/10 bg-[#0B0B10] p-3.5 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-white">
+                          {sem.semester}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className={`font-mono text-[10px] ${
+                            sem.backlogs > 0
+                              ? "border-[#FF8C73]/40 bg-[#FF8C73]/10 text-[#FF8C73]"
+                              : "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                          }`}
+                        >
+                          {sem.backlogs > 0
+                            ? `${sem.backlogs} Backlog(s)`
+                            : "0 Backlogs"}
+                        </Badge>
+                      </div>
+                      <p className="font-mono text-sm font-semibold text-[#ECF59B]">
+                        TGPA {sem.tgpa.toFixed(2)}
+                      </p>
+                      <p className="text-[11px] text-white/50">
+                        Credits earned: {sem.creditsEarned ?? "—"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         )}

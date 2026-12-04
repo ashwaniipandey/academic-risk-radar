@@ -11,6 +11,12 @@ export interface AttendanceCalcResult {
   impossible: boolean;
   /** Number of consecutive lectures student must attend to reach the target. */
   needed: number;
+  /** Number of upcoming lectures student can safely miss while staying >= target. */
+  canMiss: number;
+  /** Current attendance percentage rounded to 1 decimal place. */
+  currentPct: number;
+  /** Projected percentage after taking the recommended action (attending X or skipping Y). */
+  projectedPct: number;
   message: string;
 }
 
@@ -103,18 +109,27 @@ export function calcLecturesNeeded(
       already: false,
       impossible: false,
       needed: 0,
+      canMiss: 0,
+      currentPct: 0,
+      projectedPct: 0,
       message: "No lectures have been held yet — nothing to calculate.",
     };
   }
 
-  const currentPct = (a / h) * 100;
+  const currentPct = round1((a / h) * 100);
 
-  if (currentPct >= t) {
+  if ((a / h) * 100 >= t) {
+    const canMiss = tFrac > 0 ? Math.max(0, Math.floor((a - tFrac * h) / tFrac)) : 0;
+    const projectedPct =
+      h + canMiss > 0 ? round1((a / (h + canMiss)) * 100) : currentPct;
     return {
       already: true,
       impossible: false,
       needed: 0,
-      message: `You're already at ${currentPct.toFixed(1)}% — above the ${t}% target. Keep it up!`,
+      canMiss,
+      currentPct,
+      projectedPct,
+      message: `Safe to skip: You can safely miss up to ${canMiss} upcoming lecture${canMiss === 1 ? "" : "s"} and your attendance will remain above ${t}% (projected attendance: ${projectedPct.toFixed(1)}%).`,
     };
   }
 
@@ -124,6 +139,9 @@ export function calcLecturesNeeded(
         already: false,
         impossible: true,
         needed: 0,
+        canMiss: 0,
+        currentPct,
+        projectedPct: currentPct,
         message: "A 100% target is not reachable once you have missed a lecture.",
       };
     }
@@ -131,6 +149,9 @@ export function calcLecturesNeeded(
       already: true,
       impossible: false,
       needed: 0,
+      canMiss: 0,
+      currentPct: 100,
+      projectedPct: 100,
       message: "You have perfect attendance!",
     };
   }
@@ -138,19 +159,30 @@ export function calcLecturesNeeded(
   const needed = Math.ceil((tFrac * h - a) / (1 - tFrac));
 
   if (needed <= 0) {
+    const canMiss = tFrac > 0 ? Math.max(0, Math.floor((a - tFrac * h) / tFrac)) : 0;
+    const projectedPct =
+      h + canMiss > 0 ? round1((a / (h + canMiss)) * 100) : currentPct;
     return {
       already: true,
       impossible: false,
       needed: 0,
-      message: `You're already at ${currentPct.toFixed(1)}% — above the ${t}% target. Keep it up!`,
+      canMiss,
+      currentPct,
+      projectedPct,
+      message: `Safe to skip: You can safely miss up to ${canMiss} upcoming lecture${canMiss === 1 ? "" : "s"} and your attendance will remain above ${t}% (projected attendance: ${projectedPct.toFixed(1)}%).`,
     };
   }
+
+  const projectedPct = h + needed > 0 ? round1(((a + needed) / (h + needed)) * 100) : currentPct;
 
   return {
     already: false,
     impossible: false,
     needed,
-    message: `Attend the next ${needed} lecture${needed === 1 ? "" : "s"} without missing any to reach ${t}% attendance.`,
+    canMiss: 0,
+    currentPct,
+    projectedPct,
+    message: `Attend the next ${needed} lecture${needed === 1 ? "" : "s"} without missing any to reach ${t}%.`,
   };
 }
 
@@ -291,5 +323,169 @@ export function computeOverallAttendance(
     canMiss,
     subjectsBelowTargetCount,
     bySubject,
+  };
+}
+
+export interface DisplayLectureCounts {
+  lecturesHeld: number;
+  lecturesAttended: number;
+  isDerived: boolean;
+}
+
+/**
+ * Guarantees numeric display values for classes held and attended (never null/`—`).
+ * Uses exact counts when available; otherwise derives on a 40-lecture scale or 0 when 0%.
+ */
+export function deriveDisplayLectureCounts(
+  record: SubjectAttendanceInput,
+  defaultScale = 40
+): DisplayLectureCounts {
+  if (
+    record.lecturesHeld != null &&
+    record.lecturesHeld > 0 &&
+    record.lecturesAttended != null
+  ) {
+    const held = Math.max(0, Math.round(record.lecturesHeld));
+    const attended = Math.min(held, Math.max(0, Math.round(record.lecturesAttended)));
+    return { lecturesHeld: held, lecturesAttended: attended, isDerived: false };
+  }
+
+  const pct = clamp(0, 100, record.attendancePct);
+  if (pct <= 0) {
+    return { lecturesHeld: 0, lecturesAttended: 0, isDerived: true };
+  }
+
+  const scale = Math.max(1, Math.round(defaultScale));
+  return {
+    lecturesHeld: scale,
+    lecturesAttended: Math.round((pct / 100) * scale),
+    isDerived: true,
+  };
+}
+
+export interface TermAttendanceEntry {
+  period: string;
+  totalSubjects: number;
+  totalLecturesHeld: number;
+  totalLecturesAttended: number;
+  overallAttendancePct: number;
+  band: AttendanceBand;
+  isExact: boolean;
+}
+
+/**
+ * Computes historical aggregate attendance grouped by period (descending).
+ */
+export function computeTermAttendanceHistory(
+  records: OverallSubjectRecordInput[],
+  targetPct = 75
+): TermAttendanceEntry[] {
+  const byPeriod = new Map<string, OverallSubjectRecordInput[]>();
+  for (const r of records) {
+    const list = byPeriod.get(r.period) ?? [];
+    list.push(r);
+    byPeriod.set(r.period, list);
+  }
+
+  return [...byPeriod.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([period, list]) => {
+      const summary = computeOverallAttendance(list, targetPct);
+      let heldSum = summary.totalLecturesHeld;
+      let attendedSum = summary.totalLecturesAttended;
+      if (!summary.isExact) {
+        heldSum = 0;
+        attendedSum = 0;
+        for (const item of list) {
+          const derived = deriveDisplayLectureCounts(item);
+          heldSum += derived.lecturesHeld;
+          attendedSum += derived.lecturesAttended;
+        }
+      }
+
+      return {
+        period,
+        totalSubjects: summary.totalSubjects,
+        totalLecturesHeld: heldSum,
+        totalLecturesAttended: attendedSum,
+        overallAttendancePct: summary.overallAttendancePct,
+        band: summary.band,
+        isExact: summary.isExact,
+      };
+    });
+}
+
+export function deriveStandingGrade(
+  internalMarks: number,
+  maxMarks?: number | null,
+  explicitGrade?: string | null
+): string {
+  if (explicitGrade && explicitGrade.trim()) {
+    return explicitGrade.trim().toUpperCase();
+  }
+  const max = maxMarks && maxMarks > 0 ? maxMarks : 100;
+  const pct = (internalMarks / max) * 100;
+  if (pct >= 90) return "O";
+  if (pct >= 80) return "A+";
+  if (pct >= 70) return "A";
+  if (pct >= 60) return "B+";
+  if (pct >= 50) return "B";
+  if (pct >= 40) return "C";
+  return "F";
+}
+
+export interface BacklogSummary {
+  hasBacklog: boolean;
+  pendingSubjectCodes: string[];
+  totalSemesterBacklogs: number;
+  flaggedSubjects: Array<{
+    subjectCode: string;
+    subjectName: string;
+    reason: string;
+  }>;
+}
+
+export function detectStudentBacklogs(
+  records: Array<{
+    subjectCode: string;
+    subjectName: string;
+    internalMarks: number;
+    maxMarks?: number | null;
+    grade?: string | null;
+  }>,
+  semesterResults: Array<{ semester: string; backlogs: number }> = [],
+  passMarkPct = 40
+): BacklogSummary {
+  const flaggedSubjects: BacklogSummary["flaggedSubjects"] = [];
+  const pendingCodes = new Set<string>();
+
+  for (const r of records) {
+    const max = r.maxMarks && r.maxMarks > 0 ? r.maxMarks : 100;
+    const pct = (r.internalMarks / max) * 100;
+    const isGradeF = r.grade?.trim().toUpperCase() === "F";
+    const isLowMarks = pct < passMarkPct;
+
+    if (isGradeF || isLowMarks) {
+      pendingCodes.add(r.subjectCode);
+      flaggedSubjects.push({
+        subjectCode: r.subjectCode,
+        subjectName: r.subjectName,
+        reason: isGradeF
+          ? "Grade F"
+          : `Marks ${pct.toFixed(1)}% (< ${passMarkPct}%)`,
+      });
+    }
+  }
+
+  const totalSemesterBacklogs = semesterResults.reduce(
+    (sum, s) => sum + Math.max(0, s.backlogs),
+    0
+  );
+
+  return {
+    hasBacklog: flaggedSubjects.length > 0 || totalSemesterBacklogs > 0,
+    pendingSubjectCodes: [...pendingCodes],
+    totalSemesterBacklogs,
+    flaggedSubjects,
   };
 }

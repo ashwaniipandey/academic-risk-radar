@@ -3,6 +3,9 @@ import {
   calcLecturesNeeded,
   computeOverallAttendance,
   computeSubjectAttendance,
+  computeTermAttendanceHistory,
+  deriveDisplayLectureCounts,
+  detectStudentBacklogs,
 } from "@/lib/attendance";
 
 describe("calcLecturesNeeded", () => {
@@ -139,5 +142,48 @@ describe("computeOverallAttendance", () => {
     expect(legacy.neededForTarget).toBeNull();
     expect(legacy.canMiss).toBe(0);
     expect(legacy.subjectsBelowTargetCount).toBe(1);
+  });
+});
+
+describe("Sir's attendance display, safe-skip buffer, term history & backlog helpers", () => {
+  it("computes safe-skip canMiss and projectedPct when above target", () => {
+    const res = calcLecturesNeeded(40, 32, 75);
+    expect(res.already).toBe(true);
+    expect(res.canMiss).toBe(2);
+    expect(res.projectedPct).toBe(76.2);
+    expect(res.message).toContain("Safe to skip");
+  });
+
+  it("never returns null lecture counts from deriveDisplayLectureCounts", () => {
+    expect(
+      deriveDisplayLectureCounts({ lecturesHeld: null, lecturesAttended: null, attendancePct: 80 })
+    ).toEqual({ lecturesHeld: 40, lecturesAttended: 32, isDerived: true });
+
+    expect(
+      deriveDisplayLectureCounts({ lecturesHeld: null, lecturesAttended: null, attendancePct: 0 })
+    ).toEqual({ lecturesHeld: 0, lecturesAttended: 0, isDerived: true });
+  });
+
+  it("groups historical attendance by term/period descending", () => {
+    const history = computeTermAttendanceHistory([
+      { subjectId: "s1", period: "2026-01", lecturesHeld: 20, lecturesAttended: 10, attendancePct: 50 },
+      { subjectId: "s1", period: "2026-03", lecturesHeld: 40, lecturesAttended: 34, attendancePct: 85 },
+    ]);
+    expect(history.map((h) => h.period)).toEqual(["2026-03", "2026-01"]);
+    expect(history[0].overallAttendancePct).toBe(85);
+    expect(history[1].overallAttendancePct).toBe(50);
+  });
+
+  it("flags backlog subjects with Grade F, marks < 40%, or semester backlogs > 0", () => {
+    const res = detectStudentBacklogs(
+      [
+        { subjectCode: "CS101", subjectName: "DSA", internalMarks: 75, maxMarks: 100, grade: "A" },
+        { subjectCode: "MA101", subjectName: "Math", internalMarks: 32, maxMarks: 100, grade: "F" },
+      ],
+      [{ semester: "Sem 2", backlogs: 1 }]
+    );
+    expect(res.hasBacklog).toBe(true);
+    expect(res.pendingSubjectCodes).toEqual(["MA101"]);
+    expect(res.totalSemesterBacklogs).toBe(1);
   });
 });

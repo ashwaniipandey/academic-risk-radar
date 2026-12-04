@@ -69,8 +69,14 @@ export function DisciplinePanel({ records, students }: DisciplinePanelProps) {
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [actionTaken, setActionTaken] = React.useState("");
+  const [referTo, setReferTo] = React.useState<"HOD" | "MENTOR" | "BOTH">("BOTH");
   const [creating, setCreating] = React.useState(false);
   const [createError, setCreateError] = React.useState("");
+
+  const selectedStudent = React.useMemo(
+    () => students.find((s) => s.id === studentId) ?? null,
+    [students, studentId]
+  );
 
   // Inline status editing state
   const [editingId, setEditingId] = React.useState<string | null>(null);
@@ -107,6 +113,7 @@ export function DisciplinePanel({ records, students }: DisciplinePanelProps) {
       description,
       actionTaken: actionTaken || undefined,
       incidentDate: incidentDate || undefined,
+      referTo,
     });
 
     setCreating(false);
@@ -422,6 +429,64 @@ export function DisciplinePanel({ records, students }: DisciplinePanelProps) {
                   </option>
                 ))}
               </select>
+            </div>
+
+            {/* Assigned Mentor Banner */}
+            <div className="rounded-lg border border-white/10 bg-[#0B0B10] px-3 py-2 text-xs">
+              <span className="font-medium text-white/60">Assigned Mentor: </span>
+              {selectedStudent?.mentorName ? (
+                <span className="font-semibold text-[#86EFAC]">
+                  {selectedStudent.mentorName}
+                  {selectedStudent.mentorEmail
+                    ? ` (${selectedStudent.mentorEmail})`
+                    : ""}
+                </span>
+              ) : (
+                <span className="text-amber-300">No Mentor Assigned</span>
+              )}
+            </div>
+
+            {/* Refer Case To */}
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-white/75">
+                Refer Case To
+              </span>
+              <div
+                className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+                role="radiogroup"
+                aria-label="Refer case to"
+              >
+                {(
+                  [
+                    { value: "HOD", label: "Refer to HOD" },
+                    { value: "MENTOR", label: "Refer to Assigned Mentor" },
+                    { value: "BOTH", label: "Both HOD and Mentor" },
+                  ] as const
+                ).map((opt) => {
+                  const active = referTo === opt.value;
+                  return (
+                    <label
+                      key={opt.value}
+                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-[11px] font-medium transition-colors ${
+                        active
+                          ? "border-[#ECF59B]/60 bg-[#ECF59B]/12 text-[#ECF59B]"
+                          : "border-white/12 bg-[#0B0B10] text-white/70 hover:border-white/25"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="discipline-refer-to"
+                        value={opt.value}
+                        checked={active}
+                        onChange={() => setReferTo(opt.value)}
+                        disabled={creating}
+                        className="accent-[#ECF59B]"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">

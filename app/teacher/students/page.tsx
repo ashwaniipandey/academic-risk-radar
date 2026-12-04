@@ -1,9 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { AlertTriangle, ExternalLink, Search, Users } from "lucide-react";
+import { AlertTriangle, ExternalLink, Search, UserCheck, Users } from "lucide-react";
 import { requireRole } from "@/lib/permissions";
 import { getTeacherNavItems } from "@/lib/teacher-nav";
-import { getTeacherStudentsList } from "@/lib/teacher/queries";
+import {
+  getTeacherStudentsList,
+  lookupStudentByRegNo,
+} from "@/lib/teacher/queries";
+import { deriveDisplayLectureCounts } from "@/lib/attendance";
 import { PortalShell } from "@/components/portal-shell";
 import { PortalSkeleton } from "@/components/portal-skeleton";
 import { RiskBadge } from "@/components/risk-badge";
@@ -27,7 +31,12 @@ import {
 async function TeacherStudentsContent({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; risk?: string; umcOnly?: string }>;
+  searchParams: Promise<{
+    search?: string;
+    risk?: string;
+    umcOnly?: string;
+    regNo?: string;
+  }>;
 }) {
   const [params, user] = await Promise.all([
     searchParams,
@@ -37,12 +46,16 @@ async function TeacherStudentsContent({
   const search = params.search ?? "";
   const risk = params.risk ?? "ALL";
   const umcOnly = params.umcOnly === "1" || params.umcOnly === "true";
+  const regNoQuery = params.regNo?.trim() ?? "";
 
-  const students = await getTeacherStudentsList(user, {
-    search,
-    risk,
-    umcOnly,
-  });
+  const [students, lookupResult] = await Promise.all([
+    getTeacherStudentsList(user, {
+      search,
+      risk,
+      umcOnly,
+    }),
+    regNoQuery ? lookupStudentByRegNo(user, regNoQuery) : Promise.resolve(null),
+  ]);
 
   return (
     <PortalShell
@@ -52,6 +65,238 @@ async function TeacherStudentsContent({
       title="Students Directory"
     >
       <div className="space-y-6">
+        {/* Universal Reg No / Roll No Lookup */}
+        <Card className="border-[#ECF59B]/25 bg-[#111116]">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base text-white">
+              <UserCheck className="h-4 w-4 text-[#ECF59B]" aria-hidden="true" />
+              Universal Reg No / Roll No Lookup
+            </CardTitle>
+            <CardDescription className="text-white/55">
+              Enter any student&apos;s Registration or Roll Number to inspect their
+              campus profile, mentor contact, and academic standing.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <form
+              method="GET"
+              className="flex flex-wrap items-end gap-3"
+              aria-label="Universal Registration Number lookup"
+            >
+              <div className="min-w-[240px] flex-1 space-y-1.5">
+                <label
+                  htmlFor="universal-regno"
+                  className="block text-xs font-medium text-white/70"
+                >
+                  Registration / Roll Number
+                </label>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-white/40"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="universal-regno"
+                    name="regNo"
+                    defaultValue={regNoQuery}
+                    placeholder="e.g. 2026CSE001 or 12204891…"
+                    className="w-full rounded-lg border border-white/15 bg-[#0B0B10] py-2 pr-3 pl-9 font-mono text-xs text-white placeholder:text-white/35 focus:border-[#ECF59B]/60 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="rounded-lg bg-[#ECF59B] px-4 py-2 text-xs font-semibold text-[#09090B] hover:bg-[#ECF59B]/90"
+              >
+                Lookup Student
+              </button>
+              {regNoQuery && (
+                <Link
+                  href="/teacher/students"
+                  className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-white/70 hover:text-white"
+                >
+                  Clear
+                </Link>
+              )}
+            </form>
+
+            {regNoQuery && !lookupResult && (
+              <div className="rounded-xl border border-dashed border-white/15 bg-[#0B0B10] px-4 py-5 text-center text-xs text-white/60">
+                No active student found with Registration / Roll Number{" "}
+                <span className="font-mono text-[#ECF59B]">
+                  {regNoQuery}
+                </span>
+                .
+              </div>
+            )}
+
+            {lookupResult && (
+              <div className="rounded-xl border border-white/12 bg-[#0B0B10] p-4 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-semibold text-white">
+                        {lookupResult.name}
+                      </h3>
+                      <RiskBadge level={lookupResult.riskLevel} />
+                      {lookupResult.regNo && (
+                        <Badge
+                          variant="outline"
+                          className="border-[#ECF59B]/40 bg-[#ECF59B]/10 font-mono text-[10px] text-[#ECF59B]"
+                        >
+                          {lookupResult.regNo}
+                        </Badge>
+                      )}
+                      {!lookupResult.inTeacherScope && (
+                        <Badge
+                          variant="outline"
+                          className="border-[#C4E1F9]/35 bg-[#C4E1F9]/10 text-[10px] text-[#C4E1F9]"
+                        >
+                          Cross-Dept Lookup
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-white/55">
+                      {lookupResult.email} · {lookupResult.department ?? "Dept N/A"}
+                      {lookupResult.section ? ` · Sec ${lookupResult.section}` : ""}
+                      {lookupResult.batch ? ` · Batch ${lookupResult.batch}` : ""}
+                      {lookupResult.currentSemester
+                        ? ` · ${lookupResult.currentSemester}`
+                        : ""}
+                    </p>
+                  </div>
+                  {lookupResult.inTeacherScope && (
+                    <Link
+                      href={`/teacher/students/${lookupResult.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#86EFAC] px-3 py-1.5 text-xs font-semibold text-[#09090B] hover:bg-[#86EFAC]/90"
+                    >
+                      Open Full 360° Profile
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                  )}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                  <div className="rounded-lg border border-white/10 bg-[#111116] p-3">
+                    <span className="block text-[10px] font-mono uppercase text-white/45">
+                      Overall Attendance
+                    </span>
+                    <span className="mt-1 block font-mono text-sm font-semibold text-white">
+                      {lookupResult.overallAttendance.totalSubjects > 0
+                        ? `${lookupResult.overallAttendance.overallAttendancePct.toFixed(1)}%`
+                        : "No records"}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-[#111116] p-3">
+                    <span className="block text-[10px] font-mono uppercase text-white/45">
+                      CGPA &amp; Standing
+                    </span>
+                    <span className="mt-1 block font-mono text-sm font-semibold text-white">
+                      {lookupResult.cgpa !== null
+                        ? `${lookupResult.cgpa.toFixed(2)} / 10`
+                        : "N/A"}
+                    </span>
+                    <span className="text-[11px] text-white/50">
+                      {lookupResult.activeDisciplineCount > 0
+                        ? `${lookupResult.activeDisciplineCount} active UMC/discipline case(s)`
+                        : "Clear standing"}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-[#111116] p-3">
+                    <span className="block text-[10px] font-mono uppercase text-white/45">
+                      Campus Residence
+                    </span>
+                    <span className="mt-1 block font-semibold text-white">
+                      {lookupResult.residenceType === "HOSTELLER"
+                        ? "Hosteller"
+                        : "Day Scholar"}
+                    </span>
+                    <span className="text-[11px] text-white/50">
+                      {lookupResult.residenceType === "HOSTELLER"
+                        ? [
+                            lookupResult.hostelName,
+                            lookupResult.roomNumber
+                              ? `Room ${lookupResult.roomNumber}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || "Campus Hostel"
+                        : "Off-campus"}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-[#111116] p-3">
+                    <span className="block text-[10px] font-mono uppercase text-white/45">
+                      Assigned Mentor
+                    </span>
+                    <span className="mt-1 block font-semibold text-white">
+                      {lookupResult.mentor?.name ?? "No Mentor Assigned"}
+                    </span>
+                    {lookupResult.mentor?.email && (
+                      <span className="block truncate font-mono text-[11px] text-white/50">
+                        {lookupResult.mentor.email}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {lookupResult.latestSubjects.length > 0 && (
+                  <div className="overflow-x-auto rounded-lg border border-white/10">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="border-white/10">
+                          <TableHead>Subject</TableHead>
+                          <TableHead className="text-right">Classes</TableHead>
+                          <TableHead className="text-right">Attendance</TableHead>
+                          <TableHead className="text-right">Marks</TableHead>
+                          <TableHead className="text-center">Grade</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {lookupResult.latestSubjects.map((sub) => {
+                          const counts = deriveDisplayLectureCounts({
+                            lecturesHeld: sub.lecturesHeld,
+                            lecturesAttended: sub.lecturesAttended,
+                            attendancePct: sub.attendancePct,
+                          });
+                          return (
+                            <TableRow key={sub.subjectId} className="border-white/10">
+                              <TableCell className="text-xs">
+                                <span className="font-medium text-white">
+                                  {sub.subjectName}
+                                </span>
+                                <span className="ml-2 font-mono text-[11px] text-white/45">
+                                  {sub.subjectCode} · {sub.period}
+                                </span>
+                              </TableCell>
+                              <TableCell className="text-right font-mono text-xs text-white/75">
+                                {counts.lecturesAttended}/{counts.lecturesHeld}
+                              </TableCell>
+                              <TableCell className="text-right font-mono text-xs text-white">
+                                {sub.attendancePct.toFixed(1)}%
+                              </TableCell>
+                              <TableCell className="text-right font-mono text-xs text-white/80">
+                                {sub.internalMarks.toFixed(1)}/{sub.maxMarks.toFixed(0)}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <Badge
+                                  variant="outline"
+                                  className="border-white/15 font-mono text-[10px] text-white/80"
+                                >
+                                  {sub.grade}
+                                </Badge>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Filters */}
         <Card className="border-white/10 bg-[#111116]">
           <CardHeader className="pb-3">
@@ -291,7 +536,12 @@ async function TeacherStudentsContent({
 export default function TeacherStudentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; risk?: string; umcOnly?: string }>;
+  searchParams: Promise<{
+    search?: string;
+    risk?: string;
+    umcOnly?: string;
+    regNo?: string;
+  }>;
 }) {
   return (
     <Suspense fallback={<PortalSkeleton />}>

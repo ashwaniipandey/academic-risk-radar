@@ -44,6 +44,7 @@ async function TeacherStudentDetailContent({
           <TeacherStudentActions
             studentId={profile.student.id}
             studentName={profile.student.name}
+            mentor={profile.student.mentor}
             subjects={profile.enrollments.map((e) => ({
               subjectId: e.subjectId,
               subjectCode: e.subjectCode,

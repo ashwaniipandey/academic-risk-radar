@@ -10,10 +10,12 @@ import type {
   TaskStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import type { SessionUser } from "@/lib/permissions";
+import { canViewStudent, PermissionError, type SessionUser } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 import {
   computeOverallAttendance,
   computeSubjectAttendance,
+  deriveStandingGrade,
   type OverallAttendanceSummary,
   type SubjectAttendanceSummary,
 } from "@/lib/attendance";
@@ -576,6 +578,8 @@ export interface StudentPickerItem {
   department: string | null;
   regNo: string | null;
   section: string | null;
+  mentorName?: string | null;
+  mentorEmail?: string | null;
 }
 
 export interface TeacherDisciplineItem {
@@ -665,6 +669,7 @@ export async function getTeacherDisciplineData(
         id: true,
         name: true,
         department: true,
+        mentor: { select: { name: true, email: true } },
         studentProfile: { select: { regNo: true, section: true } },
       },
     }),
@@ -696,6 +701,8 @@ export async function getTeacherDisciplineData(
       department: s.department,
       regNo: s.studentProfile?.regNo ?? null,
       section: s.studentProfile?.section ?? null,
+      mentorName: s.mentor?.name ?? null,
+      mentorEmail: s.mentor?.email ?? null,
     })),
   };
 }
@@ -878,5 +885,173 @@ export async function getTeacherTasksAndNotesData(user: SessionUser): Promise<{
     subjects: Array.from(subjectMap.values()).sort((a, b) =>
       a.code.localeCompare(b.code)
     ),
+  };
+}
+
+export interface RegNoStudentLookupResult {
+  id: string;
+  name: string;
+  email: string;
+  department: string | null;
+  regNo: string | null;
+  section: string | null;
+  batch: string | null;
+  currentSemester: string | null;
+  cgpa: number | null;
+  residenceType: ResidenceType;
+  hostelName: string | null;
+  roomNumber: string | null;
+  mentor: { name: string; email: string } | null;
+  riskLevel: RiskLevel;
+  riskScore: number | null;
+  overallAttendance: OverallAttendanceSummary;
+  activeDisciplineCount: number;
+  inTeacherScope: boolean;
+  latestSubjects: Array<{
+    subjectId: string;
+    subjectCode: string;
+    subjectName: string;
+    period: string;
+    lecturesHeld: number | null;
+    lecturesAttended: number | null;
+    attendancePct: number;
+    internalMarks: number;
+    maxMarks: number;
+    grade: string;
+  }>;
+}
+
+/**
+ * Universal Registration / Roll Number lookup for faculty on /teacher/students.
+ * Audits every lookup and marks whether the student falls within the teacher's write scope.
+ */
+export async function lookupStudentByRegNo(
+  user: SessionUser,
+  regNoQuery: string
+): Promise<RegNoStudentLookupResult | null> {
+  if (user.role !== "TEACHER") {
+    throw new PermissionError("Only faculty can use teacher student lookup.", 403);
+  }
+
+  const trimmed = regNoQuery.trim();
+  if (!trimmed) return null;
+
+  const selectStudent = {
+    id: true,
+    name: true,
+    email: true,
+    department: true,
+    mentor: { select: { name: true, email: true } },
+    studentProfile: {
+      select: {
+        regNo: true,
+        section: true,
+        batch: true,
+        currentSemester: true,
+        cgpa: true,
+        residenceType: true,
+        hostelName: true,
+        roomNumber: true,
+      },
+    },
+    riskScores: {
+      orderBy: { createdAt: "desc" as const },
+      take: 1,
+      select: { score: true, level: true },
+    },
+    academicRecords: {
+      orderBy: { period: "desc" as const },
+      select: {
+        subjectId: true,
+        period: true,
+        lecturesHeld: true,
+        lecturesAttended: true,
+        attendancePct: true,
+        internalMarks: true,
+        maxMarks: true,
+        grade: true,
+        subject: { select: { code: true, name: true } },
+      },
+    },
+    disciplineRecords: {
+      where: { status: { in: ["ACTIVE" as const, "UNDER_REVIEW" as const] } },
+      select: { id: true },
+    },
+  };
+
+  let student = await prisma.user.findFirst({
+    where: {
+      role: "STUDENT",
+      active: true,
+      studentProfile: { is: { regNo: { equals: trimmed, mode: "insensitive" } } },
+    },
+    select: selectStudent,
+  });
+
+  if (!student) {
+    student = await prisma.user.findFirst({
+      where: {
+        role: "STUDENT",
+        active: true,
+        studentProfile: { is: { regNo: { contains: trimmed, mode: "insensitive" } } },
+      },
+      select: selectStudent,
+    });
+  }
+
+  if (!student) return null;
+
+  const inTeacherScope = await canViewStudent(user, student.id);
+
+  await logAudit({
+    actorId: user.id,
+    action: "TEACHER_REGNO_LOOKUP",
+    entity: "User",
+    entityId: student.id,
+    metadata: {
+      regNoQuery: trimmed,
+      resolvedRegNo: student.studentProfile?.regNo ?? null,
+      inTeacherScope,
+    },
+  });
+
+  const latestBySubject = new Map<string, (typeof student.academicRecords)[number]>();
+  for (const r of student.academicRecords) {
+    if (!latestBySubject.has(r.subjectId)) {
+      latestBySubject.set(r.subjectId, r);
+    }
+  }
+
+  return {
+    id: student.id,
+    name: student.name,
+    email: student.email,
+    department: student.department,
+    regNo: student.studentProfile?.regNo ?? null,
+    section: student.studentProfile?.section ?? null,
+    batch: student.studentProfile?.batch ?? null,
+    currentSemester: student.studentProfile?.currentSemester ?? null,
+    cgpa: student.studentProfile?.cgpa ?? null,
+    residenceType: student.studentProfile?.residenceType ?? "DAY_SCHOLAR",
+    hostelName: student.studentProfile?.hostelName ?? null,
+    roomNumber: student.studentProfile?.roomNumber ?? null,
+    mentor: student.mentor,
+    riskLevel: student.riskScores[0]?.level ?? "LOW",
+    riskScore: student.riskScores[0]?.score ?? null,
+    overallAttendance: computeOverallAttendance(student.academicRecords),
+    activeDisciplineCount: student.disciplineRecords.length,
+    inTeacherScope,
+    latestSubjects: [...latestBySubject.values()].map((r) => ({
+      subjectId: r.subjectId,
+      subjectCode: r.subject.code,
+      subjectName: r.subject.name,
+      period: r.period,
+      lecturesHeld: r.lecturesHeld,
+      lecturesAttended: r.lecturesAttended,
+      attendancePct: r.attendancePct,
+      internalMarks: r.internalMarks,
+      maxMarks: r.maxMarks ?? 100,
+      grade: deriveStandingGrade(r.internalMarks, r.maxMarks, r.grade),
+    })),
   };
 }

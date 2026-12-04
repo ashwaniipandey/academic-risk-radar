@@ -98,6 +98,7 @@ export const createDisciplineRecordSchema = z.object({
     .refine((val) => !val || isValidDateString(val), {
       message: "Incident date must be a valid date.",
     }),
+  referTo: z.enum(["HOD", "MENTOR", "BOTH"]).optional().default("BOTH"),
 });
 
 export type CreateDisciplineRecordInput = z.input<
